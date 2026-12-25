@@ -1457,5 +1457,14 @@
     "tags": "dark mode tmavý režim explorer průzkumník blur rozmazání transparent mica acrylic font písmo pack windows look vzhled",
     "group": "utils",
     "category": "other"
+  },
+  {
+    "id": "optimise",
+    "title": "Optimalizace",
+    "sub": "Herní nastavení, start Windows a úklid",
+    "type": "optimise",
+    "tags": "optimiser optimizer optimise optimize fps boost faster performance game mode startup debloat clean temp mouse acceleration výkon optimalizace zrychlit",
+    "group": "utils",
+    "category": "other"
   }
 ]

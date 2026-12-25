@@ -15,6 +15,7 @@ mod limiter;
 mod media;
 mod mixer;
 mod narration;
+mod optimise;
 mod overlay;
 mod phone;
 mod point_hud;
@@ -23,6 +24,7 @@ mod record;
 mod rescue;
 mod resize;
 mod share;
+mod shell_blur;
 mod shot;
 mod sorter;
 mod sound;
@@ -418,6 +420,7 @@ struct App {
     limiter: limiter::Panel,
     netcheck: quant::netcheck::Test,
     explorer: explorer::Panel,
+    optimise: optimise::Panel,
     busy: bool,
     cancel: Arc<AtomicBool>,
     paths: Vec<PathBuf>,
@@ -521,6 +524,7 @@ impl App {
             limiter: Default::default(),
             netcheck: Default::default(),
             explorer: Default::default(),
+            optimise: Default::default(),
             busy: false,
             cancel: Default::default(),
             paths: vec![],
@@ -872,6 +876,9 @@ fn main() -> eframe::Result {
     }
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(explorer::ARGUMENT)) {
         std::process::exit(explorer::apply());
+    }
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(shell_blur::ARGUMENT)) {
+        std::process::exit(shell_blur::run());
     }
     if std::env::args_os().any(|a| a == "--check-package") {
         std::process::exit(if check_bundle() { 0 } else { 2 });

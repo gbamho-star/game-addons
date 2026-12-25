@@ -413,21 +413,26 @@ fn restart_explorer() {
 const THEME: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 /// Dark mode of apps and of the taskbar, stored under `key` of the current user.
 fn is_dark(key: &str) -> bool {
-    ["AppsUseLightTheme", "SystemUsesLightTheme"].iter().all(|name| {
-        let (mut value, mut size) = (1u32, 4u32);
-        let code = unsafe {
-            RegGetValueW(
-                HKEY_CURRENT_USER,
-                wide(key).as_ptr(),
-                wide(name).as_ptr(),
-                RRF_RT_REG_DWORD,
-                std::ptr::null_mut(),
-                (&raw mut value).cast(),
-                &mut size,
-            )
-        };
-        code == 0 && value == 0
-    })
+    ["AppsUseLightTheme", "SystemUsesLightTheme"].iter().all(|name| dark_value(key, name))
+}
+/// The Start menu and taskbar only follow the second one.
+pub fn system_dark() -> bool {
+    dark_value(THEME, "SystemUsesLightTheme")
+}
+fn dark_value(key: &str, name: &str) -> bool {
+    let (mut value, mut size) = (1u32, 4u32);
+    let code = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            wide(key).as_ptr(),
+            wide(name).as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&raw mut value).cast(),
+            &mut size,
+        )
+    };
+    code == 0 && value == 0
 }
 fn set_dark(key: &str, dark: bool) -> bool {
     let value = u32::from(!dark);
@@ -464,6 +469,7 @@ fn announce_theme() {
 pub struct Panel {
     loaded: bool,
     theme: bool,
+    shell: shell_blur::Choice,
     style: String,
     dark: u8,
     font: String,
@@ -499,6 +505,7 @@ impl Panel {
             self.font = "Pixelify Sans".into();
             return;
         }
+        self.shell = shell_blur::Choice::load();
         let folder = Self::folder();
         if !folder.is_dir() && fs::create_dir_all(&folder).is_ok() {
             let _ = write_new(&folder.join(font_file(PIXEL)), PIXEL);
@@ -620,6 +627,19 @@ impl Panel {
             } else {
                 self.say(true, t("Změna se nepovedla.", "Windows didn't accept the change. Try again."));
             }
+        }
+        let before = self.shell.clone();
+        controls::switch(ui, &mut self.shell.start, t("Rozmazání nabídky Start", "Start menu blur"));
+        controls::switch(ui, &mut self.shell.taskbar, t("Rozmazání hlavního panelu", "Taskbar blur"));
+        if self.shell.start || self.shell.taskbar {
+            controls::number(ui, t("Síla barvy Startu a panelu (%)", "Start and taskbar tint (%)"), &mut self.shell.tint, 0, 100);
+            controls::hint(ui, t(
+                "Změna trvá pár sekund. Malá část Game Addons poběží na pozadí i po restartu počítače. Spořič energie rozmazání vypíná.",
+                "Takes a few seconds. A small part of Game Addons keeps running in the background, also after a restart. Energy saver turns blur off.",
+            ));
+        }
+        if self.shell != before && !cfg!(test) && self.shell.save(&before).is_err() {
+            self.say(true, t("Změna se nepovedla.", "Windows didn't accept the change. Try again."));
         }
         ui.add_enabled_ui(idle, |ui| {
             choose(

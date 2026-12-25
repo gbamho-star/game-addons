@@ -505,9 +505,6 @@ fn history_path() -> PathBuf {
     dir().join("sorter-history.json")
 }
 impl Panel {
-    pub fn working(&self) -> bool {
-        self.pending.is_some()
-    }
     pub fn screen(&self) -> (usize, bool, bool, bool, usize) {
         (
             self.tab,

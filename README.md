@@ -1,6 +1,6 @@
 # Game Addons
 
-102 tools for gaming on Windows in one app: clipping, recording, an app mixer, downloads, converters and more.
+103 tools for gaming on Windows in one app: clipping, recording, an app mixer, downloads, converters and more.
 
 Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by noqter, used under the MIT license. It is not affiliated with or supported by the original project.
 
@@ -9,6 +9,8 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 ## What's different from QUANT
 
 - **Explorer look:** blur for File Explorer, a Windows dark mode switch and a custom Windows font. Add your own font packs as TTF, OTF or ZIP.
+- **Start menu and taskbar blur:** in Explorer look, made for this app. Source in `shell-blur`.
+- **Optimiser:** Game Mode, power mode, mouse acceleration, startup apps and temporary files in one place, with undo for every setting.
 - **GIF from link:** paste a Tenor, Giphy or direct link and save the GIF.
 - **New look:** slate and ice blue colors, a kung fu cat in the corner and a matching icon.
 - **Reports** go to Discord through a small relay.
@@ -25,7 +27,9 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 
 ## Download
 
-1. Get the ZIP from the [latest release](https://github.com/gbamho-star/game-addons/releases/latest).
+A ready-made ZIP is coming soon. Until then, build the app from source as described below. Once the ZIP is out:
+
+1. Get it from the [releases page](https://github.com/gbamho-star/game-addons/releases).
 2. Extract the whole folder and open `Game Addons.exe`. Keep the `tools` folder next to it.
 
 Windows may warn about an unknown publisher because the app isn't signed. Before you delete the app, turn blur off and choose the **Windows default** font.

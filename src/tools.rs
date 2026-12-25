@@ -1493,6 +1493,7 @@ impl App {
         }
         if ty == "netcheck" { return self.netcheck.ui(ui, en, layout::green(), primary); }
         if ty == "explorer" { return self.explorer.ui(ui, en); }
+        if ty == "optimise" { return self.optimise.ui(ui, en); }
         if ty == "restore" { return self.restore_ui(ui); }
         if ty == "duplicate" { return self.duplicate_ui(ui); }
         if ty == "quick" {

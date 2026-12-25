@@ -54,6 +54,7 @@
   "volume": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12\"/>",
   "rotate": "<path d=\"M3 10a9 9 0 1 1 1 7M3 4v6h6\"/><path d=\"m8 13 4-4 4 4-4 4z\"/>",
   "speed": "<path d=\"M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6\"/><circle cx=\"12\" cy=\"14\" r=\"1\"/>",
+  "optimise": "<path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/>",
   "explorer": "<path d=\"M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.5 17l3.5-7 3.5 7M9.8 14.5h4.4\"/>",
   "netcheck": "<path d=\"M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6\"/><circle cx=\"12\" cy=\"14\" r=\"1\"/>",
   "fps": "<path d=\"M3 8h13v13H3zM6 5h13v13M9 2h13v13\"/>",
