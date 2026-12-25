@@ -1,6 +1,6 @@
 # Game Addons
 
-103 tools for gaming on Windows in one app: clipping, recording, an app mixer, downloads, converters and more.
+104 tools for gaming on Windows in one app: clipping, recording, an app mixer, downloads, converters and more.
 
 Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by noqter, used under the MIT license. It is not affiliated with or supported by the original project.
 
@@ -10,6 +10,7 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 
 - **Explorer look:** blur for File Explorer, a Windows dark mode switch and a custom Windows font. Add your own font packs as TTF, OTF or ZIP.
 - **Start menu and taskbar blur:** in Explorer look, made for this app. Source in `shell-blur`.
+- **Corner picture:** 13 animated characters for the corner of the app, or your own GIF from a link or file.
 - **Optimiser:** Game Mode, power mode, mouse acceleration, startup apps and temporary files in one place, with undo for every setting.
 - **GIF from link:** paste a Tenor, Giphy or direct link and save the GIF.
 - **New look:** slate and ice blue colors, a kung fu cat in the corner and a matching icon.

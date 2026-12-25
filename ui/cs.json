@@ -1466,5 +1466,14 @@
     "tags": "optimiser optimizer optimise optimize fps boost faster performance game mode startup debloat clean temp mouse acceleration výkon optimalizace zrychlit",
     "group": "utils",
     "category": "other"
+  },
+  {
+    "id": "corner",
+    "title": "Obrázek v rohu",
+    "sub": "Vyber kočku nebo přidej vlastní GIF",
+    "type": "corner",
+    "tags": "corner picture cat gif image logo pet change avatar kočka obrázek roh žába pes frog dog capybara",
+    "group": "utils",
+    "category": "other"
   }
 ]

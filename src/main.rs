@@ -3,6 +3,7 @@ mod capture;
 mod clicker;
 mod connect;
 mod controls;
+mod corner;
 mod cues;
 mod deck;
 mod display;
@@ -421,6 +422,7 @@ struct App {
     netcheck: quant::netcheck::Test,
     explorer: explorer::Panel,
     optimise: optimise::Panel,
+    corner: corner::Panel,
     busy: bool,
     cancel: Arc<AtomicBool>,
     paths: Vec<PathBuf>,
@@ -525,6 +527,7 @@ impl App {
             netcheck: Default::default(),
             explorer: Default::default(),
             optimise: Default::default(),
+            corner: Default::default(),
             busy: false,
             cancel: Default::default(),
             paths: vec![],

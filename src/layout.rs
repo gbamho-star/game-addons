@@ -461,39 +461,13 @@ impl App {
     /// The cat in the top left corner. It rests while another window is active,
     /// so it never costs a game any frames.
     pub fn cat(&self, ctx: &Context, p: &Painter, corner: Pos2, height: f32) {
-        // ui/cat.jpg holds the whole animation in rows of 11 frames.
-        const COLUMNS: usize = 11;
-        const ROWS: usize = 10;
-        const FPS: f64 = 15.;
-        let Some(sheet) = self.icons.get("brand") else {
-            return;
-        };
-        let id = Id::new("cat-frame");
-        let mut frame = ctx.data(|d| d.get_temp::<usize>(id)).unwrap_or(0);
-        let moving = ctx.style().animation_time > 0.
-            && ctx.input(|i| i.viewport().focused == Some(true));
-        if moving {
-            frame = (ctx.input(|i| i.time) * FPS) as usize % (COLUMNS * ROWS);
-            ctx.data_mut(|d| d.insert_temp(id, frame));
-            ctx.request_repaint_after(Duration::from_secs_f64(1. / FPS));
-        }
-        let cell = vec2(1. / COLUMNS as f32, 1. / ROWS as f32);
-        let uv = pos2(
-            (frame % COLUMNS) as f32 * cell.x,
-            (frame / COLUMNS) as f32 * cell.y,
-        );
-        // Stay half a pixel inside the frame. Otherwise its neighbours bleed in.
-        let inset = vec2(0.5, 0.5) / sheet.size_vec2();
         let small = height < 50.;
         let side = height - if small { 8. } else { 14. };
         let rect = Rect::from_min_size(
             corner + vec2(if small { 7. } else { 13. }, (height - side) / 2.),
             Vec2::splat(side),
         );
-        p.add(
-            eframe::egui::epaint::RectShape::filled(rect, if small { 4 } else { 7 }, Color32::WHITE)
-                .with_texture(sheet.id(), Rect::from_min_size(uv, cell).shrink2(inset)),
-        );
+        self.corner.draw(ctx, p, rect, if small { 4 } else { 7 }, self.icons.get("brand"));
     }
     fn nav(&mut self, ui: &mut Ui) {
         let small = self.p.compact || controls::compact(ui);
@@ -523,7 +497,24 @@ impl App {
         if grab.drag_started() {
             ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag)
         }
+        self.corner.poll(ui.ctx(), false);
         self.cat(ui.ctx(), ui.painter(), brand.min, hh);
+        let picture = Rect::from_min_size(brand.min, Vec2::splat(hh));
+        let picture = ui
+            .interact(picture, ui.id().with("corner"), Sense::click_and_drag())
+            .on_hover_cursor(CursorIcon::PointingHand);
+        picture.widget_info(|| {
+            WidgetInfo::labeled(WidgetType::Button, true, tr(en, "Změnit obrázek", "Change picture"))
+        });
+        // Dragging it still moves the window.
+        if picture.drag_started() {
+            ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag)
+        }
+        if picture.clicked()
+            && let Some(i) = self.items.iter().position(|t| t["id"] == "corner")
+        {
+            self.open_tool(i);
+        }
         let recording = state.recording;
         // Filled in once the active row is known, so it stays behind the labels.
         let pill = ui.painter().add(Shape::Noop);
@@ -1204,7 +1195,7 @@ impl App {
                             | "ocr" | "speaker" | "translate",
                         ) => 1,
                         Some("island" | "pulse" | "portal" | "deck" | "pocket") => 1,
-                        Some("disk" | "uninstall" | "sorter" | "filelink" | "clicker" | "screenshot" | "giflink" | "optimise" | "explorer") => 2,
+                        Some("disk" | "uninstall" | "sorter" | "filelink" | "clicker" | "screenshot" | "giflink" | "optimise" | "explorer" | "corner") => 2,
                         Some("mixer" | "microphone" | "phone") => 2,
                         Some("display") => 2,
                         _ => 3,
