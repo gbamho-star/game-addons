@@ -1,7 +1,20 @@
-/// The Discord webhook for reports lives in report-webhook.txt, which git ignores.
-/// Without the file the app builds and its Send button stays off.
-fn webhook() {
+/// Reports go to the public relay in report-relay.txt, see report-relay/.
+/// Without it a private build can post straight to the Discord webhook in
+/// report-webhook.txt, which git ignores. Without both the Send button stays off.
+fn reports() {
+    println!("cargo:rerun-if-changed=report-relay.txt");
     println!("cargo:rerun-if-changed=report-webhook.txt");
+    if let Ok(text) = std::fs::read_to_string("report-relay.txt") {
+        let url = text.trim();
+        assert!(
+            url.starts_with("https://")
+                && !url.contains("discord")
+                && url.bytes().all(|c| c.is_ascii_alphanumeric() || b":/.-_".contains(&c)),
+            "report-relay.txt must hold the address of the relay"
+        );
+        println!("cargo:rustc-env=QUANT_REPORT_URL={url}");
+        return;
+    }
     let Ok(text) = std::fs::read_to_string("report-webhook.txt") else {
         return;
     };
@@ -14,10 +27,10 @@ fn webhook() {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'/' | b'-' | b'_')),
         "report-webhook.txt must hold one plain webhook address"
     );
-    println!("cargo:rustc-env=QUANT_REPORT_WEBHOOK={url}");
+    println!("cargo:rustc-env=QUANT_REPORT_URL={url}");
 }
 fn main() {
-    webhook();
+    reports();
     println!("cargo:rerun-if-changed=src/native/desktop.cpp");
     println!("cargo:rerun-if-changed=src/native/surface.cpp");
     println!("cargo:rerun-if-changed=src/native/pulse.cpp");

@@ -4,7 +4,7 @@ const test = require('node:test');
 const http = require('node:http');
 const {spawn} = require('node:child_process');
 const report = require('./report.cjs');
-const input = {url: 'https://example.test/hook', tool: 'capture', title: 'Recording', version: '1.0.0', text: ' @everyone it broke \n'};
+const input = {url: 'https://discord.com/api/webhooks/1/test', tool: 'capture', title: 'Recording', version: '1.0.0', text: ' @everyone it broke \n'};
 
 test('report carries only the draft and pings nobody', async () => {
   let sent;
@@ -14,6 +14,14 @@ test('report carries only the draft and pings nobody', async () => {
   assert.deepEqual(body.allowed_mentions, {parse: []});
   assert.equal(body.embeds[0].description, '@everyone it broke');
   assert.equal(body.embeds[0].footer.text, 'Game Addons 1.0.0, capture');
+});
+test('the relay gets the plain report', async () => {
+  const {url, ...plain} = {...input, url: 'https://relay.test/'};
+  await report({url, ...plain}, async (to, options) => {
+    assert.equal(to, url);
+    assert.deepEqual(JSON.parse(options.body), plain);
+    return {ok: true};
+  });
 });
 test('long text is cut, empty text and errors are refused', async () => {
   let body;

@@ -1,15 +1,17 @@
 'use strict';
-// Sends one report to a Discord webhook. The address and the report arrive on
+// Sends one report to the relay, or straight to a Discord webhook in a private
+// build. The address and the report arrive on
 // stdin, so neither shows up in the process list.
 const cut = (value, max) => [...String(value ?? '')].slice(0, max).join('');
 async function report({url, tool, title, version, text}, request = fetch) {
   if (!url || !String(text ?? '').trim()) throw Error('input');
-  const result = await request(url + '?wait=true', {
+  const relay = !/^https:\/\/discord\.com\/api\/webhooks\//.test(url);
+  const result = await request(relay ? url : url + '?wait=true', {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(10000),
     headers: {'content-type': 'application/json'},
-    body: JSON.stringify({
+    body: JSON.stringify(relay ? {tool, title, version, text} : {
       username: 'Game Addons reports',
       // A report must never ping anyone.
       allowed_mentions: {parse: []},

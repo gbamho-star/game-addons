@@ -11,7 +11,7 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 - **Explorer look:** blur for File Explorer, a Windows dark mode switch and a custom Windows font. Add your own font packs as TTF, OTF or ZIP.
 - **GIF from link:** paste a Tenor, Giphy or direct link and save the GIF.
 - **New look:** slate and ice blue colors, a kung fu cat in the corner and a matching icon.
-- **Reports** can go to your own Discord channel.
+- **Reports** go to Discord through a small relay.
 - **No update checks.** QUANT's updater would have replaced this version.
 
 ![Explorer look](docs/explorer-look.png)
@@ -30,8 +30,6 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 
 Windows may warn about an unknown publisher because the app isn't signed. Before you delete the app, turn blur off and choose the **Windows default** font.
 
-The Report button is off in this download. It works in builds that have a Discord webhook set.
-
 ## Build it
 
 You need 64-bit Windows 10 or 11, [Rust](https://rustup.rs) and the Visual Studio Build Tools with the C++ workload.
@@ -46,7 +44,7 @@ You need 64-bit Windows 10 or 11, [Rust](https://rustup.rs) and the Visual Studi
 
 3. Open `Game Addons.exe`. Keep the `tools` folder next to it.
 
-To receive reports in Discord, put your webhook address in `report-webhook.txt` before you build. Git ignores that file. The address ends up inside the exe, so anyone you share the exe with could find it.
+**Send report** in the app posts to a small [Cloudflare Worker](report-relay), which passes the report on to Discord. The webhook address stays in the Worker and never ships with the app. For your own build, deploy the Worker, set its `WEBHOOK` secret and put its address in `report-relay.txt`.
 
 The Linux code from QUANT is still here, but this version is only built and tested on Windows. Other pages in `docs` describe the original app.
 

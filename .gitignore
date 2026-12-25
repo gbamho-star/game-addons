@@ -65,3 +65,6 @@ gitleaks-report.*
 
 # Anyone with this address can post to the report channel
 report-webhook.txt
+/report-relay/.wrangler/
+/report-relay/node_modules/
+.dev.vars

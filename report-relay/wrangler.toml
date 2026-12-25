@@ -1,0 +1,16 @@
+name = "game-addons-reports"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+# One person: 3 reports a minute. Everyone together: 20 a minute.
+[[ratelimits]]
+name = "PERSON"
+namespace_id = "7101"
+simple = { limit = 3, period = 60 }
+
+[[ratelimits]]
+name = "EVERYONE"
+namespace_id = "7102"
+simple = { limit = 20, period = 60 }

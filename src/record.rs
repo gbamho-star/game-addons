@@ -24,7 +24,7 @@ pub struct Panel {
     needs_keys: bool,
     pub needs_source: bool,
 }
-const WEBHOOK: Option<&str> = option_env!("QUANT_REPORT_WEBHOOK");
+const REPORT_URL: Option<&str> = option_env!("QUANT_REPORT_URL");
 const REPORT_LIMIT: usize = 2000;
 
 // The report is deliberately separate from private notes and file paths.
@@ -36,7 +36,7 @@ fn report_payload(id: &str, title: &str, description: &str) -> Option<V> {
 }
 #[cfg(not(test))]
 fn post_report(mut payload: V) -> bool {
-    let Some(url) = WEBHOOK else {
+    let Some(url) = REPORT_URL else {
         return false;
     };
     payload["url"] = url.into();
@@ -1818,7 +1818,7 @@ impl App {
                 .desired_width(f32::INFINITY),
         );
         let payload = report_payload(id, &list[self.selected].1, draft);
-        let ready = cfg!(test) || WEBHOOK.is_some();
+        let ready = cfg!(test) || REPORT_URL.is_some();
         let failed = self.record.sent.as_ref().is_some_and(|(tool, ok)| tool == id && !ok);
         let arrived = self.record.sent.as_ref().is_some_and(|(tool, ok)| tool == id && *ok);
         if !ready {
