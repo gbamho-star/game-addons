@@ -19,6 +19,6 @@ jobs:
       - name: Test Explorer look
         run: cargo test --locked --bin QUANT "explorer::"
       - name: Test Optimiser and shell blur
-        run: cargo test --locked --bin QUANT -- optimise:: shell_blur::
+        run: cargo test --locked --bin QUANT -- "optimise::" "shell_blur::" --test-threads=2
       - name: Test display profiles and map changes
         run: cargo test --locked --bin QUANT -- profile_updates_and_visibility recycle_updates_map_without_touching_disk
