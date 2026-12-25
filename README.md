@@ -28,12 +28,10 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 
 ## Download
 
-A ready-made ZIP is coming soon. Until then, build the app from source as described below. Once the ZIP is out:
-
-1. Get it from the [releases page](https://github.com/gbamho-star/game-addons/releases).
+1. Get the ZIP from the [latest release](https://github.com/gbamho-star/game-addons/releases/latest).
 2. Extract the whole folder and open `Game Addons.exe`. Keep the `tools` folder next to it.
 
-Windows may warn about an unknown publisher because the app isn't signed. Before you delete the app, turn blur off and choose the **Windows default** font.
+Windows may warn about an unknown publisher because the app isn't signed. Before you move or delete the app, turn every blur off and choose the **Windows default** font.
 
 ## Build it
 
