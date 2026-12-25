@@ -23,9 +23,18 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 - The font applies to most of Windows after a restart. Your original font settings are saved first. Choose **Windows default** to restore them.
 - Blur and font changes ask for administrator permission.
 
+## Download
+
+1. Get the ZIP from the [latest release](https://github.com/gbamho-star/game-addons/releases/latest).
+2. Extract the whole folder and open `Game Addons.exe`. Keep the `tools` folder next to it.
+
+Windows may warn about an unknown publisher because the app isn't signed. Before you delete the app, turn blur off and choose the **Windows default** font.
+
+The Report button is off in this download. It works in builds that have a Discord webhook set.
+
 ## Build it
 
-There is no ready-made download yet. You need 64-bit Windows 10 or 11, [Rust](https://rustup.rs) and the Visual Studio Build Tools with the C++ workload.
+You need 64-bit Windows 10 or 11, [Rust](https://rustup.rs) and the Visual Studio Build Tools with the C++ workload.
 
 1. Install [QUANT](https://github.com/noqter/QUANT/releases/latest). FFmpeg and the other helper programs are too large for this repository, so they are copied from there.
 2. In PowerShell, open this folder and run:

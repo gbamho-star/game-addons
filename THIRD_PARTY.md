@@ -11,6 +11,8 @@ The MIT license in the project root covers original QUANT code. Third-party comp
 - [ExplorerBlurMica 2.1.0](https://github.com/Maplespe/ExplorerBlurMica) by Maplespe is included unmodified as ui/explorer/ExplorerBlurMica.dll under the [LGPL 3.0](https://www.gnu.org/licenses/lgpl-3.0.html).
 - [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) is included under the SIL Open Font License 1.1, see ui/explorer/PixelifySans-OFL.txt.
 
+The download has these license files in its licenses folder.
+
 ## Runtime components
 
 The Windows package includes license files in the tools directory for FFmpeg, Node.js, yt-dlp, ONNX Runtime and nnnoiseless. Copies are in the [source repository](https://github.com/noqter/QUANT/tree/main/tools). The Microsoft Visual C++ runtime, U-2-Net model and other third-party files remain subject to their own terms.
