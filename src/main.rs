@@ -31,6 +31,7 @@ mod sorter;
 mod sound;
 mod storage;
 mod suite;
+mod terminal;
 mod tools;
 mod vision;
 mod voice;

@@ -470,6 +470,9 @@ pub struct Panel {
     loaded: bool,
     theme: bool,
     shell: shell_blur::Choice,
+    terminal: terminal::Choice,
+    /// Changed, but the slider is still being dragged.
+    terminal_late: bool,
     style: String,
     dark: u8,
     font: String,
@@ -508,6 +511,7 @@ impl Panel {
             return;
         }
         self.shell = shell_blur::Choice::load();
+        self.terminal = terminal::Choice::load();
         let folder = Self::folder();
         if !folder.is_dir() && fs::create_dir_all(&folder).is_ok() {
             let _ = write_new(&folder.join(font_file(PIXEL)), PIXEL);
@@ -662,6 +666,43 @@ impl Panel {
         }
         if self.shell != before && !cfg!(test) && self.shell.save(&before).is_err() {
             self.say(true, t("Změna se nepovedla.", "Windows didn't accept the change. Try again."));
+        }
+        let before = self.terminal.clone();
+        choose(
+            ui,
+            "terminal-look",
+            t("Terminál a PowerShell", "Terminal and PowerShell"),
+            &mut self.terminal.style,
+            &[
+                ("off".into(), t("Vypnuto", "Off").into()),
+                ("clear".into(), t("Čisté", "Clear").into()),
+                ("frosted".into(), t("Matné", "Frosted").into()),
+            ],
+        );
+        if self.terminal.style != "off" {
+            controls::number(ui, t("Síla barvy terminálu (%)", "Terminal tint (%)"), &mut self.terminal.tint, 0, 100);
+        }
+        self.terminal_late |= self.terminal != before;
+        // Terminal reloads its settings on each change, so once per drag is enough.
+        if self.terminal_late && !cfg!(test) && !ui.input(|i| i.pointer.any_down()) {
+            self.terminal_late = false;
+            match self.terminal.apply() {
+                Ok(()) => self.note.clear(),
+                Err(e) if e == "missing" => self.say(true, t(
+                    "Terminál Windows tu není. Nainstaluj ho nebo ho jednou otevři a zkus to znovu.",
+                    "Couldn't find Windows Terminal. Install it or open it once, then try again.",
+                )),
+                Err(e) => {
+                    // The file also holds the old values, even after half a change.
+                    self.terminal = terminal::Choice::load();
+                    let format = e == "format";
+                    self.say(true, if format {
+                        t("Nastavení Terminálu má chybu, proto se nic nezměnilo.", "Terminal's settings file has a mistake in it, so nothing was changed.")
+                    } else {
+                        t("Změna se nepovedla.", "Windows didn't accept the change. Try again.")
+                    });
+                }
+            }
         }
         ui.add_enabled_ui(idle, |ui| {
             choose(

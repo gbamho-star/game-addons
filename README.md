@@ -9,7 +9,7 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 ## What's different from QUANT
 
 - **Wallpaper:** a picture, video or GIF on your desktop. Drag a box to choose the part that fits your screen.
-- **Theme:** Windows dark mode and a transparent Start menu, taskbar and File Explorer. The Start menu and taskbar blur was made for this app, its source is in `shell-blur`.
+- **Theme:** Windows dark mode and a transparent Start menu, taskbar, Terminal and File Explorer. The Start menu and taskbar blur was made for this app, its source is in `shell-blur`.
 - **Font look:** a custom Windows font. Add your own font packs as TTF, OTF or ZIP.
 - **Corner picture:** 13 animated characters for the corner of the app, or your own GIF from a link or file.
 - **Optimiser:** Game Mode, power mode, mouse acceleration, startup apps and temporary files in one place, with undo for every setting.
