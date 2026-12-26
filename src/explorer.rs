@@ -32,6 +32,17 @@ const SEGOE: &[&str] = &[
     "Segoe UI Variable (TrueType)",
 ];
 const REPLACED: &[&str] = &["Segoe UI", "Segoe UI Variable"];
+/// Names classic apps ask for on top of those, always and with "everywhere" on.
+const ALSO: &[&str] = &[
+    "Segoe UI Light",
+    "Segoe UI Semilight",
+    "Segoe UI Semibold",
+    "Segoe UI Black",
+    "MS Shell Dlg",
+    "MS Shell Dlg 2",
+];
+/// The value of the Windows Fonts key for the copies made by typeface.rs.
+const COPIES: &str = "Game Addons everywhere (TrueType)";
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
@@ -101,6 +112,10 @@ impl Keys {
             None => self.delete(key, name),
         }
     }
+    /// Names that older versions of this app left alone.
+    fn later(&self) -> Vec<(&str, &'static str)> {
+        ALSO.iter().chain(typeface::APPS).map(|n| (self.substitutes.as_str(), *n)).collect()
+    }
     fn originals(&self) -> Vec<(&str, &'static str)> {
         SEGOE
             .iter()
@@ -109,8 +124,14 @@ impl Keys {
             .collect()
     }
     /// Uses `family` for the Windows interface. The first change saves what was there.
-    fn use_font(&self, family: &str) -> Result<()> {
+    fn use_font(&self, family: &str, everywhere: bool) -> Result<()> {
         let backup = self.backup();
+        if self.get(&backup, "Saved more").is_none() {
+            for (key, name) in self.later() {
+                self.put(&backup, name, self.get(key, name))?;
+            }
+            self.set(&backup, "Saved more", "1")?;
+        }
         if self.get(&backup, "Saved").is_none() {
             for (key, name) in self.originals() {
                 self.put(&backup, name, self.get(key, name))?;
@@ -124,6 +145,17 @@ impl Keys {
             for name in SEGOE {
                 self.set(&self.fonts, name, "")?;
             }
+            for name in ALSO {
+                self.set(&self.substitutes, name, family)?;
+            }
+            for name in typeface::APPS {
+                if everywhere {
+                    self.set(&self.substitutes, name, family)?;
+                } else {
+                    self.put(&self.substitutes, name, self.get(&backup, name))?;
+                }
+            }
+            self.set(&self.own, "Font reach", if everywhere { "all" } else { "windows" })?;
             self.set(&self.own, "Font", family)
         };
         change().inspect_err(|_| {
@@ -132,6 +164,13 @@ impl Keys {
     }
     fn restore_font(&self) -> Result<()> {
         let backup = self.backup();
+        if self.get(&backup, "Saved more").is_some() {
+            for (key, name) in self.later() {
+                self.put(key, name, self.get(&backup, name))?;
+            }
+            self.delete(&backup, "Saved more")?;
+        }
+        self.delete(&self.own, "Font reach")?;
         if self.get(&backup, "Saved").is_none() {
             return Ok(());
         }
@@ -185,6 +224,36 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
     }
     fs::write(path, bytes).map_err(err)
 }
+/// Open apps hear about it, new ones use it right away. The rest needs a restart.
+fn announce_fonts() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{HWND_BROADCAST, SendNotifyMessageW, WM_FONTCHANGE};
+    unsafe { SendNotifyMessageW(HWND_BROADCAST, WM_FONTCHANGE, 0, 0) };
+}
+/// Takes the copies away again. Windows may hold the file until the next restart.
+fn remove_copies(keys: &Keys, fonts: &Path) -> Result<()> {
+    if let Some(name) = keys.get(&keys.fonts, COPIES).filter(|n| n.starts_with("GameAddons-")) {
+        let file = fonts.join(name);
+        keys.delete(&keys.fonts, COPIES)?;
+        unsafe { RemoveFontResourceW(wide(&file.to_string_lossy()).as_ptr()) };
+        let _ = fs::remove_file(&file);
+    }
+    Ok(())
+}
+/// Files of a font that was installed in Windows already.
+fn installed_files(keys: &Keys, fonts: &Path, family: &str) -> Vec<Vec<u8>> {
+    ["", " Bold", " Italic", " Bold Italic"]
+        .iter()
+        .filter_map(|style| {
+            let name = format!("{family}{style}");
+            let file = ["TrueType", "OpenType"]
+                .iter()
+                .find_map(|kind| keys.get(&keys.fonts, &format!("{name} ({kind})")))
+                .filter(|f| !f.is_empty())?;
+            fs::read(fonts.join(file)).ok()
+        })
+        .filter(|b| family_of(b).as_deref() == Some(family))
+        .collect()
+}
 fn change(args: &[String]) -> Result<()> {
     let keys = Keys::windows();
     let args = args.iter().map(String::as_str).collect::<Vec<_>>();
@@ -210,9 +279,16 @@ fn change(args: &[String]) -> Result<()> {
             register(&dll, false)?;
             keys.set(&keys.own, "Blur", &format!("{style}:{dark}"))
         }
-        ["font", "default"] => keys.restore_font(),
-        ["font", "use", family, files @ ..] => {
+        ["font", "default"] => {
+            keys.restore_font()?;
+            remove_copies(&keys, &known(CSIDL_FONTS)?)?;
+            announce_fonts();
+            Ok(())
+        }
+        ["font", "use", family, reach, files @ ..] => {
+            let everywhere = *reach == "all";
             let fonts = known(CSIDL_FONTS)?;
+            let mut styles = vec![];
             for file in files {
                 let bytes = fs::read(file).map_err(err)?;
                 if family_of(&bytes).as_deref() != Some(*family) {
@@ -221,8 +297,24 @@ fn change(args: &[String]) -> Result<()> {
                 let name = font_file(&bytes);
                 write_new(&fonts.join(&name), &bytes)?;
                 keys.set(&keys.fonts, &format!("Game Addons {name} (TrueType)"), &name)?;
+                styles.push(bytes);
             }
-            keys.use_font(family)
+            if files.is_empty() {
+                styles = installed_files(&keys, &fonts, family);
+            }
+            // Some installed fonts can't be copied. Classic apps still get them.
+            let copies = typeface::stand_in(&styles, family, everywhere);
+            remove_copies(&keys, &fonts)?;
+            keys.use_font(family, everywhere)?;
+            if let Some(copies) = copies {
+                let name = font_file(&copies).replace(".ttf", ".ttc");
+                let file = fonts.join(&name);
+                write_new(&file, &copies)?;
+                keys.set(&keys.fonts, COPIES, &name)?;
+                unsafe { AddFontResourceW(wide(&file.to_string_lossy()).as_ptr()) };
+            }
+            announce_fonts();
+            Ok(())
         }
         _ => Err("arguments".into()),
     }
@@ -478,6 +570,9 @@ pub struct Panel {
     font: String,
     blur_now: String,
     font_now: String,
+    /// Also apps, websites and documents.
+    everywhere: bool,
+    reach_now: String,
     packs: Vec<Pack>,
     installed: Vec<String>,
     note: String,
@@ -497,9 +592,11 @@ impl Panel {
         let keys = Keys::windows();
         self.blur_now = keys.get(&keys.own, "Blur").unwrap_or("off".into());
         self.font_now = keys.get(&keys.own, "Font").unwrap_or_default();
+        self.reach_now = keys.get(&keys.own, "Font reach").unwrap_or_default();
     }
     fn load(&mut self) {
         self.loaded = true;
+        self.everywhere = true;
         self.dark = 45;
         self.style = "off".into();
         self.theme = is_dark(THEME);
@@ -522,6 +619,7 @@ impl Panel {
             self.dark = dark.parse().unwrap_or(45);
         }
         self.font = self.font_now.clone();
+        self.everywhere = self.reach_now != "windows";
         self.packs = packs(&folder);
         self.installed = installed();
     }
@@ -614,7 +712,7 @@ impl Panel {
             self.refresh();
             match out {
                 Ok(()) if blur => self.say(false, t("Hotovo. Otevři Průzkumníka.", "Done. Open File Explorer to see it.")),
-                Ok(()) => self.say(false, t("Hotovo. Změna se projeví po restartu počítače.", "Done. Restart your PC to see the change.")),
+                Ok(()) => self.say(false, t("Hotovo. Nově otevřené aplikace ho už mají, zbytek po restartu počítače.", "Done. Apps you open now have it, the rest follows after a restart.")),
                 Err(e) if e == "cancelled" => self.say(true, t("Nic se nezměnilo. Windows potřebuje tvé povolení.", "Nothing changed. Windows needs you to click Yes.")),
                 Err(_) => self.say(true, t("Změna se nepovedla.", "Windows didn't accept the change. Try again.")),
             }
@@ -780,18 +878,21 @@ impl Panel {
                 }
                 self.font = self.font_now.clone();
             }
+            controls::switch(ui, &mut self.everywhere, t("I v aplikacích, na webu a v dokumentech", "Also in apps, websites and documents"));
             controls::hint(ui, t(
-                "TTF, OTF nebo ZIP můžeš sem i přetáhnout. Písmo platí pro většinu Windows a projeví se po restartu počítače.",
-                "You can also drop a TTF, OTF or ZIP here. The font applies to most of Windows after you restart your PC.",
+                "TTF, OTF nebo ZIP můžeš sem i přetáhnout. Dokumenty v Arialu, Calibri a podobných pak vypadají jinak i při tisku. Terminály, kód a weby či aplikace s vlastním písmem zůstanou.",
+                "You can also drop a TTF, OTF or ZIP here. Documents in Arial, Calibri and similar fonts will look and print differently. Terminals, code, and sites or apps that bring their own font stay the same.",
             ));
-            if ui.add_enabled_ui(self.font != self.font_now, |ui| {
+            let reach = if self.everywhere { "all" } else { "windows" };
+            let changed = self.font != self.font_now || !self.font.is_empty() && self.reach_now != reach;
+            if ui.add_enabled_ui(changed, |ui| {
                 primary(ui, t("Použít písmo", "Apply font"))
             }).inner {
                 let mut args = vec!["font".to_owned()];
                 if self.font.is_empty() {
                     args.push("default".into());
                 } else {
-                    args.extend(["use".to_owned(), self.font.clone()]);
+                    args.extend(["use".to_owned(), self.font.clone(), reach.to_owned()]);
                     if let Some(pack) = self.packs.iter().find(|p| p.family == self.font) {
                         args.extend(pack.files.iter().map(|f| f.to_string_lossy().into_owned()));
                     }
@@ -821,8 +922,11 @@ mod tests {
             keys.set(&keys.fonts, "Segoe UI Emoji (TrueType)", "seguiemj.ttf")?;
             keys.restore_font()?;
             assert_eq!(keys.get(&keys.fonts, SEGOE[0]).as_deref(), Some("segoeui.ttf"));
-            for family in ["First", "Second"] {
-                keys.use_font(family)?;
+            keys.set(&keys.substitutes, "MS Shell Dlg", "Microsoft Sans Serif")?;
+            for (family, everywhere) in [("First", true), ("Second", false), ("Third", true)] {
+                keys.use_font(family, everywhere)?;
+                assert_eq!(keys.get(&keys.substitutes, "MS Shell Dlg").as_deref(), Some(family));
+                assert_eq!(keys.get(&keys.substitutes, "Arial").as_deref(), everywhere.then_some(family));
                 assert_eq!(keys.get(&keys.substitutes, "Segoe UI").as_deref(), Some(family));
                 assert_eq!(keys.get(&keys.fonts, SEGOE[0]).as_deref(), Some(""));
                 assert_eq!(keys.get(&keys.own, "Font").as_deref(), Some(family));
@@ -834,6 +938,19 @@ mod tests {
             assert_eq!(keys.get(&keys.fonts, "Segoe UI Emoji (TrueType)").as_deref(), Some("seguiemj.ttf"));
             assert_eq!(keys.get(&keys.substitutes, "Segoe UI"), None);
             assert_eq!(keys.get(&keys.own, "Font"), None);
+            assert_eq!(keys.get(&keys.substitutes, "MS Shell Dlg").as_deref(), Some("Microsoft Sans Serif"));
+            assert_eq!(keys.get(&keys.substitutes, "Arial"), None);
+            // A font set by an older version has no backup of the newer names yet.
+            keys.use_font("Old", true)?;
+            keys.delete(&keys.backup(), "Saved more")?;
+            for (key, name) in keys.later() {
+                keys.delete(key, name)?;
+            }
+            keys.set(&keys.substitutes, "MS Shell Dlg", "Microsoft Sans Serif")?;
+            keys.use_font("New", true)?;
+            keys.restore_font()?;
+            assert_eq!(keys.get(&keys.fonts, SEGOE[0]).as_deref(), Some("segoeui.ttf"));
+            assert_eq!(keys.get(&keys.substitutes, "MS Shell Dlg").as_deref(), Some("Microsoft Sans Serif"));
             Ok(())
         };
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));

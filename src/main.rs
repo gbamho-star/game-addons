@@ -32,6 +32,7 @@ mod sound;
 mod storage;
 mod suite;
 mod terminal;
+mod typeface;
 mod tools;
 mod vision;
 mod voice;

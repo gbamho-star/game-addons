@@ -10,7 +10,7 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 
 - **Wallpaper:** a picture, video or GIF on your desktop. Drag a box to choose the part that fits your screen.
 - **Theme:** Windows dark mode and a transparent Start menu, taskbar, Terminal and File Explorer. The Start menu and taskbar blur was made for this app, its source is in `shell-blur`.
-- **Font look:** a custom Windows font. Add your own font packs as TTF, OTF or ZIP.
+- **Font look:** a custom font for Windows, apps, websites and documents. Add your own font packs as TTF, OTF or ZIP.
 - **Remote control:** see and control this PC from a phone or another computer on the same Wi-Fi. Each connection has to be approved with a code.
 - **Spotify look:** themes, colours, fonts and your own CSS for the desktop version of Spotify, with one button to undo it.
 - **QR scanner:** reads QR codes from your screen, a picture or the clipboard.
@@ -33,7 +33,7 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 
 - File Explorer blur loads [ExplorerBlurMica](https://github.com/Maplespe/ExplorerBlurMica) into File Explorer. If Explorer keeps crashing, hold <kbd>Esc</kbd> while opening it, then turn blur off in the app.
 - Windows hides blur while Energy saver is on.
-- The font applies to most of Windows after a restart. Your original font settings are saved first. Choose **Windows default** to restore them.
+- Apps you open after changing the font use it right away, the rest follows after a restart. Terminals, code, and sites or apps that bring their own font keep it. Documents in Arial, Calibri and similar fonts look and print differently until you turn that switch off. Your original font settings are saved first. Choose **Windows default** to restore them.
 - File Explorer blur and font changes ask for administrator permission.
 - Video wallpapers play without sound and pause during games, behind full windows and while Energy saver is on. Your Windows wallpaper setting is never changed.
 
