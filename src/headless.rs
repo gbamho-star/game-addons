@@ -34,6 +34,7 @@ pub(super) fn mock() -> App {
         explorer: Default::default(),
         optimise: Default::default(),
         corner: Default::default(),
+        wallpaper: Default::default(),
         tool: Default::default(),
         busy: false,
         cancel: Default::default(),
@@ -75,7 +76,7 @@ fn screens() {
     for en in [false, true] {
         a.p.en = en;
         a.items = catalog(en);
-        assert_eq!(a.items.len(), 104);
+        assert_eq!(a.items.len(), 106);
         for id in ["island", "portal", "deck", "pulse", "pocket"] {
             assert!(!a.items.iter().any(|t| t["id"] == id));
         }
@@ -237,6 +238,8 @@ fn preview() {
             ("explorer", 0),
             ("optimise", 0),
             ("corner", 0),
+            ("font", 0),
+            ("wallpaper", 0),
             ("contrast", 0),
             ("password", 0),
             ("timer", 0),
@@ -337,6 +340,8 @@ fn preview() {
                     | "explorer"
                     | "optimise"
                     | "corner"
+                    | "font"
+                    | "wallpaper"
                     | "password"
                     | "timer"
                     | "watch"
@@ -442,6 +447,8 @@ fn preview() {
                 "explorer" => 101,
                 "optimise" => 102,
                 "corner" => 103,
+                "font" => 104,
+                "wallpaper" => 105,
                 "netcheck" | "netrun" => 99,
                 "wifimic" => 73,
                 "wificam" => 74,

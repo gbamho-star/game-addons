@@ -479,6 +479,8 @@ pub struct Panel {
     installed: Vec<String>,
     note: String,
     failed: bool,
+    /// Which of its two screens was shown last: Font look or Theme.
+    page: bool,
     job: Option<mpsc::Receiver<(bool, Result<()>)>>,
 }
 impl Panel {
@@ -594,10 +596,14 @@ impl Panel {
             );
         });
     }
-    pub fn ui(&mut self, ui: &mut Ui, en: bool) {
+    /// The tools Theme and Font look share the elevated copy, so also this panel.
+    pub fn ui(&mut self, ui: &mut Ui, en: bool, font: bool) {
         let t = |cs, e| tr(en, cs, e);
         if !self.loaded {
             self.load();
+        }
+        if std::mem::replace(&mut self.page, font) != font {
+            self.note.clear();
         }
         if let Some((blur, out)) = self.job.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.job = None;
@@ -609,13 +615,28 @@ impl Panel {
                 Err(_) => self.say(true, t("Změna se nepovedla.", "Windows didn't accept the change. Try again.")),
             }
         }
-        let dropped = ui.input(|i| {
-            i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect::<Vec<_>>()
-        });
         let idle = self.job.is_none();
-        if idle && !dropped.is_empty() {
-            self.add(&dropped, en);
+        let run = if font { self.font_ui(ui, en, idle) } else { self.theme_ui(ui, en, idle) };
+        if !idle {
+            controls::hint(ui, t("Potvrď okno Windows…", "Click Yes in the Windows popup…"));
+        } else if !self.note.is_empty() {
+            ui.colored_label(if self.failed { RED } else { layout::green() }, &self.note);
         }
+        if !font {
+            controls::hint(ui, t(
+                "Rozmazání Průzkumníka zajišťuje ExplorerBlurMica od Maplespe.",
+                "File Explorer blur by ExplorerBlurMica, made by Maplespe.",
+            ));
+        }
+        if let Some(args) = run
+            && !cfg!(test)
+        {
+            self.start(ui.ctx(), !font, args);
+        }
+    }
+    /// Both screens return what the elevated copy should do.
+    fn theme_ui(&mut self, ui: &mut Ui, en: bool, idle: bool) -> Option<Vec<String>> {
+        let t = |cs, e| tr(en, cs, e);
         let mut run = None;
         if ui.input(|i| i.viewport().focused == Some(true)) && !cfg!(test) {
             // Windows Settings may have changed it meanwhile.
@@ -628,6 +649,7 @@ impl Panel {
                 self.say(true, t("Změna se nepovedla.", "Windows didn't accept the change. Try again."));
             }
         }
+        ui.label(RichText::new(t("Průhlednost", "Transparent")).font(controls::font(14., true)));
         let before = self.shell.clone();
         controls::switch(ui, &mut self.shell.start, t("Rozmazání nabídky Start", "Start menu blur"));
         controls::switch(ui, &mut self.shell.taskbar, t("Rozmazání hlavního panelu", "Taskbar blur"));
@@ -667,9 +689,21 @@ impl Panel {
                 if self.style != "off" {
                     args.push(self.dark.to_string());
                 }
-                run = Some((true, args));
+                run = Some(args);
             }
-            ui.add_space(if controls::compact(ui) { 6. } else { 14. });
+        });
+        run
+    }
+    fn font_ui(&mut self, ui: &mut Ui, en: bool, idle: bool) -> Option<Vec<String>> {
+        let t = |cs, e| tr(en, cs, e);
+        let dropped = ui.input(|i| {
+            i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect::<Vec<_>>()
+        });
+        if idle && !dropped.is_empty() {
+            self.add(&dropped, en);
+        }
+        let mut run = None;
+        ui.add_enabled_ui(idle, |ui| {
             let mut fonts = vec![(String::new(), t("Výchozí Windows", "Windows default").to_owned())];
             fonts.extend(self.packs.iter().map(|p| (p.family.clone(), p.family.clone())));
             for name in self.installed.iter().chain([&self.font_now]) {
@@ -721,23 +755,10 @@ impl Panel {
                         args.extend(pack.files.iter().map(|f| f.to_string_lossy().into_owned()));
                     }
                 }
-                run = Some((false, args));
+                run = Some(args);
             }
         });
-        if !idle {
-            controls::hint(ui, t("Potvrď okno Windows…", "Click Yes in the Windows popup…"));
-        } else if !self.note.is_empty() {
-            ui.colored_label(if self.failed { RED } else { layout::green() }, &self.note);
-        }
-        controls::hint(ui, t(
-            "Rozmazání zajišťuje ExplorerBlurMica od Maplespe.",
-            "Blur by ExplorerBlurMica, made by Maplespe.",
-        ));
-        if let Some((blur, args)) = run
-            && !cfg!(test)
-        {
-            self.start(ui.ctx(), blur, args);
-        }
+        run
     }
 }
 

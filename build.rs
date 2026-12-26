@@ -38,6 +38,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src/native/nvEncodeAPI.h");
     println!("cargo:rerun-if-changed=ui");
     println!("cargo:rerun-if-changed=icon.ico");
+    println!("cargo:rerun-if-changed=app.manifest");
     #[cfg(windows)]
     {
         let mut build = cc::Build::new();
@@ -88,6 +89,8 @@ fn main() {
         }
         winresource::WindowsResource::new()
             .set_icon("icon.ico")
+            // Windows only allows the layered wallpaper window in apps that declare this.
+            .set_manifest(include_str!("app.manifest"))
             .set("ProductName", "Game Addons")
             .set("FileDescription", "Game Addons")
             .set("OriginalFilename", "Game Addons.exe")

@@ -34,6 +34,8 @@ mod suite;
 mod tools;
 mod vision;
 mod voice;
+mod wallpaper;
+mod wallpaper_player;
 mod welcome;
 use eframe::egui::*;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, hotkey::HotKey};
@@ -423,6 +425,7 @@ struct App {
     explorer: explorer::Panel,
     optimise: optimise::Panel,
     corner: corner::Panel,
+    wallpaper: wallpaper::Panel,
     busy: bool,
     cancel: Arc<AtomicBool>,
     paths: Vec<PathBuf>,
@@ -528,6 +531,7 @@ impl App {
             explorer: Default::default(),
             optimise: Default::default(),
             corner: Default::default(),
+            wallpaper: Default::default(),
             busy: false,
             cancel: Default::default(),
             paths: vec![],
@@ -882,6 +886,9 @@ fn main() -> eframe::Result {
     }
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(shell_blur::ARGUMENT)) {
         std::process::exit(shell_blur::run());
+    }
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(wallpaper_player::ARGUMENT)) {
+        std::process::exit(wallpaper_player::run());
     }
     if std::env::args_os().any(|a| a == "--check-package") {
         std::process::exit(if check_bundle() { 0 } else { 2 });

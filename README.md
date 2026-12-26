@@ -1,6 +1,6 @@
 # Game Addons
 
-104 tools for gaming on Windows in one app: clipping, recording, an app mixer, downloads, converters and more.
+106 tools for gaming on Windows in one app: clipping, recording, an app mixer, downloads, converters and more.
 
 Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by noqter, used under the MIT license. It is not affiliated with or supported by the original project.
 
@@ -8,8 +8,9 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 
 ## What's different from QUANT
 
-- **Explorer look:** blur for File Explorer, a Windows dark mode switch and a custom Windows font. Add your own font packs as TTF, OTF or ZIP.
-- **Start menu and taskbar blur:** in Explorer look, made for this app. Source in `shell-blur`.
+- **Wallpaper:** a picture, video or GIF on your desktop. Drag a box to choose the part that fits your screen.
+- **Theme:** Windows dark mode and a transparent Start menu, taskbar and File Explorer. The Start menu and taskbar blur was made for this app, its source is in `shell-blur`.
+- **Font look:** a custom Windows font. Add your own font packs as TTF, OTF or ZIP.
 - **Corner picture:** 13 animated characters for the corner of the app, or your own GIF from a link or file.
 - **Optimiser:** Game Mode, power mode, mouse acceleration, startup apps and temporary files in one place, with undo for every setting.
 - **GIF from link:** paste a Tenor, Giphy or direct link and save the GIF.
@@ -17,21 +18,24 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 - **Reports** go to Discord through a small relay.
 - **No update checks.** QUANT's updater would have replaced this version.
 
-![Explorer look](docs/explorer-look.png)
+![Wallpaper](docs/wallpaper.png)
 
-## Before you use Explorer look
+![Theme](docs/theme.png)
 
-- Blur loads [ExplorerBlurMica](https://github.com/Maplespe/ExplorerBlurMica) into File Explorer. If Explorer keeps crashing, hold <kbd>Esc</kbd> while opening it, then turn blur off in the app.
+## Before you use Theme, Font look or Wallpaper
+
+- File Explorer blur loads [ExplorerBlurMica](https://github.com/Maplespe/ExplorerBlurMica) into File Explorer. If Explorer keeps crashing, hold <kbd>Esc</kbd> while opening it, then turn blur off in the app.
 - Windows hides blur while Energy saver is on.
 - The font applies to most of Windows after a restart. Your original font settings are saved first. Choose **Windows default** to restore them.
-- Blur and font changes ask for administrator permission.
+- File Explorer blur and font changes ask for administrator permission.
+- Video wallpapers play without sound and pause during games, behind full windows and while Energy saver is on. Your Windows wallpaper setting is never changed.
 
 ## Download
 
 1. Get the ZIP from the [latest release](https://github.com/gbamho-star/game-addons/releases/latest).
 2. Extract the whole folder and open `Game Addons.exe`. Keep the `tools` folder next to it.
 
-Windows may warn about an unknown publisher because the app isn't signed. Before you move or delete the app, turn every blur off and choose the **Windows default** font.
+Windows may warn about an unknown publisher because the app isn't signed. Before you move or delete the app, turn every blur and the wallpaper off and choose the **Windows default** font.
 
 ## Build it
 

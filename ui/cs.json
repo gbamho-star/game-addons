@@ -1451,10 +1451,10 @@
   },
   {
     "id": "explorer",
-    "title": "Vzhled Průzkumníka",
-    "sub": "Tmavý režim, rozmazání Průzkumníka a písmo",
+    "title": "Motiv",
+    "sub": "Tmavý režim a průhledný vzhled",
     "type": "explorer",
-    "tags": "dark mode tmavý režim explorer průzkumník blur rozmazání transparent mica acrylic font písmo pack windows look vzhled",
+    "tags": "theme motiv dark mode tmavý režim explorer průzkumník blur rozmazání transparent transparency průhledný start menu taskbar panel windows look vzhled",
     "group": "utils",
     "category": "other"
   },
@@ -1473,6 +1473,24 @@
     "sub": "Vyber kočku nebo přidej vlastní GIF",
     "type": "corner",
     "tags": "corner picture cat gif image logo pet change avatar kočka obrázek roh žába pes frog dog capybara",
+    "group": "utils",
+    "category": "other"
+  },
+  {
+    "id": "font",
+    "title": "Vzhled písma",
+    "sub": "Změna písma ve Windows",
+    "type": "font",
+    "tags": "font look písmo pack ttf otf windows typeface text vzhled",
+    "group": "utils",
+    "category": "other"
+  },
+  {
+    "id": "wallpaper",
+    "title": "Tapeta",
+    "sub": "Obrázek, video nebo GIF na ploše",
+    "type": "wallpaper",
+    "tags": "wallpaper engine background desktop tapeta pozadí plocha video gif picture live animated",
     "group": "utils",
     "category": "other"
   }

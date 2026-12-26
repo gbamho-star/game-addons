@@ -16,9 +16,9 @@ jobs:
         run: cargo test --locked --bin QUANT desktop_access_returns_after_unlock
       - name: Test map layout
         run: cargo test --locked --bin QUANT storage::layout_ratios
-      - name: Test Explorer look
+      - name: Test Theme and Font look
         run: cargo test --locked --bin QUANT "explorer::"
-      - name: Test Optimiser and shell blur
-        run: cargo test --locked --bin QUANT -- "optimise::" "shell_blur::" --test-threads=2
+      - name: Test Optimiser, shell blur and Wallpaper
+        run: cargo test --locked --bin QUANT -- "optimise::" "shell_blur::" "wallpaper" --test-threads=2
       - name: Test display profiles and map changes
         run: cargo test --locked --bin QUANT -- profile_updates_and_visibility recycle_updates_map_without_touching_disk

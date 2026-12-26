@@ -1195,7 +1195,7 @@ impl App {
                             | "ocr" | "speaker" | "translate",
                         ) => 1,
                         Some("island" | "pulse" | "portal" | "deck" | "pocket") => 1,
-                        Some("disk" | "uninstall" | "sorter" | "filelink" | "clicker" | "screenshot" | "giflink" | "optimise" | "explorer" | "corner") => 2,
+                        Some("disk" | "uninstall" | "sorter" | "filelink" | "clicker" | "screenshot" | "giflink" | "optimise" | "explorer" | "corner" | "font" | "wallpaper") => 2,
                         Some("mixer" | "microphone" | "phone") => 2,
                         Some("display") => 2,
                         _ => 3,

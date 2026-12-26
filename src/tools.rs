@@ -1492,7 +1492,9 @@ impl App {
             return self.limiter.ui(ui, en, &mut self.p.limit);
         }
         if ty == "netcheck" { return self.netcheck.ui(ui, en, layout::green(), primary); }
-        if ty == "explorer" { return self.explorer.ui(ui, en); }
+        if ty == "explorer" { return self.explorer.ui(ui, en, false); }
+        if ty == "font" { return self.explorer.ui(ui, en, true); }
+        if ty == "wallpaper" { return self.wallpaper.ui(ui, en); }
         if ty == "optimise" { return self.optimise.ui(ui, en); }
         if ty == "corner" { return self.corner.ui(ui, en, self.icons.get("brand")); }
         if ty == "restore" { return self.restore_ui(ui); }
