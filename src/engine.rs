@@ -298,6 +298,7 @@ pub fn dependencies() -> std::collections::BTreeMap<&'static str, Vec<&'static s
         "touchpad",
         "clipboard",
         "second",
+        "remote",
         "speaker",
     ] {
         missing.insert(

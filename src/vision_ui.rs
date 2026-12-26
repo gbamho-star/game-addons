@@ -43,7 +43,7 @@ pub struct Panel {
     result: String,
     preview: Option<TextureHandle>,
 }
-fn load_file(path: &Path) -> Result<image::RgbImage> {
+pub fn load_file(path: &Path) -> Result<image::RgbImage> {
     let mut reader = image::ImageReader::open(path)
         .map_err(err)?
         .with_guessed_format()
@@ -61,7 +61,7 @@ fn load_file(path: &Path) -> Result<image::RgbImage> {
     }
     .to_rgb8())
 }
-fn from_clipboard() -> Option<image::RgbImage> {
+pub fn from_clipboard() -> Option<image::RgbImage> {
     let data = arboard::Clipboard::new().ok()?.get_image().ok()?;
     if data.width == 0 || data.height == 0 || data.bytes.len() > 160 << 20 {
         return None;

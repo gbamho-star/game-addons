@@ -1,6 +1,6 @@
 # Game Addons
 
-106 tools for gaming on Windows in one app: clipping, recording, an app mixer, downloads, converters and more.
+109 tools for gaming on Windows in one app: clipping, recording, an app mixer, downloads, converters and more.
 
 Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by noqter, used under the MIT license. It is not affiliated with or supported by the original project.
 
@@ -11,6 +11,9 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 - **Wallpaper:** a picture, video or GIF on your desktop. Drag a box to choose the part that fits your screen.
 - **Theme:** Windows dark mode and a transparent Start menu, taskbar, Terminal and File Explorer. The Start menu and taskbar blur was made for this app, its source is in `shell-blur`.
 - **Font look:** a custom Windows font. Add your own font packs as TTF, OTF or ZIP.
+- **Remote control:** see and control this PC from a phone or another computer on the same Wi-Fi. Each connection has to be approved with a code.
+- **Spotify look:** themes, colours, fonts and your own CSS for the desktop version of Spotify, with one button to undo it.
+- **QR scanner:** reads QR codes from your screen, a picture or the clipboard.
 - **Corner picture:** 13 animated characters for the corner of the app, or your own GIF from a link or file.
 - **Optimiser:** Game Mode, power mode, mouse acceleration, startup apps and temporary files in one place, with undo for every setting.
 - **GIF from link:** paste a Tenor, Giphy or direct link and save the GIF.
@@ -22,6 +25,10 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 
 ![Theme](docs/theme.png)
 
+![Remote control](docs/remote.png)
+
+![Spotify look](docs/spotify.png)
+
 ## Before you use Theme, Font look or Wallpaper
 
 - File Explorer blur loads [ExplorerBlurMica](https://github.com/Maplespe/ExplorerBlurMica) into File Explorer. If Explorer keeps crashing, hold <kbd>Esc</kbd> while opening it, then turn blur off in the app.
@@ -29,6 +36,12 @@ Game Addons is a modified version of [QUANT](https://github.com/noqter/QUANT) by
 - The font applies to most of Windows after a restart. Your original font settings are saved first. Choose **Windows default** to restore them.
 - File Explorer blur and font changes ask for administrator permission.
 - Video wallpapers play without sound and pause during games, behind full windows and while Energy saver is on. Your Windows wallpaper setting is never changed.
+
+## Before you use Remote control or Spotify look
+
+- Remote control works only on your own network. The browser on the other device shows a certificate warning because the address is your own PC. Leaving the tool ends the session.
+- Spotify look needs the version from Spotify's website. Windows locks the files of the Microsoft Store version. A Spotify update brings the normal look back, so apply it again.
+- Spotify look changes colours, fonts and layout only. It doesn't block ads or unlock Premium.
 
 ## Download
 

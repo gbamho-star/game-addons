@@ -21,14 +21,14 @@ function publish(image){
     send({jpeg:image.toString('base64'),fps});receive.sent=now
   }
 }
-const limits = { deck:512, portal:0, speaker:0,  wificam:640000, wifimic:16384, clipboard:65536, second:0, touchpad:2048 };
+const limits = { deck:512, portal:0, speaker:0,  wificam:640000, wifimic:16384, clipboard:65536, second:0, touchpad:2048, remote:4096 };
 function reply(res, status, data='', type='text/plain; charset=utf-8'){
   res.writeHead(status, {'Content-Type':type, 'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer',
     'X-Content-Type-Options':'nosniff', 'X-Frame-Options':'DENY',
     'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"});
   res.end(data);
 }
-let tick=0,hits=0,entry,revision=0,deck=null;
+let tick=0,hits=0,entry,short='',revision=0,deck=null;
 const portalPath=route+'p/'+crypto.randomBytes(24).toString('hex')+'/';
 function portal(req,res){
   const suffix=req.url.slice(portalPath.length);
@@ -59,7 +59,7 @@ function receive(req,res){
   if('https://'+req.headers.host!==origin)return done(404);
   const mode=config.mode;
   // Only the landing page can be bookmarked. A stale page cannot post to a new session.
-  if(req.method==='GET' && req.url===entry)return done(200,config.html.replace('__MODE__',mode).replace('__LANG__',config.en?'en':'cs').replace('__API__',route),'text/html; charset=utf-8');
+  if(req.method==='GET' && (req.url===entry||short&&req.url===short))return done(200,config.html.replace('__MODE__',mode).replace('__LANG__',config.en?'en':'cs').replace('__API__',route),'text/html; charset=utf-8');
   if(mode==='portal'&&req.url.startsWith(portalPath))return portal(req,res);
   if(!req.url.startsWith(route))return done(404);
   const action=req.url.slice(route.length);
@@ -82,11 +82,11 @@ function receive(req,res){
   if(action==='get'&&mode==='portal')return done(200,portalPath);
   if(action==='get'&&mode==='deck')return done(200,JSON.stringify(deck),'application/json');
   if(action==='get'&&mode==='speaker')return audio.length?done(200,Buffer.concat(audio.splice(0)),'application/octet-stream'):done(204);
-  if(action==='get'&&(mode==='second'||mode==='clipboard')){
+  if(action==='get'&&(mode==='second'||mode==='clipboard'||mode==='remote')){
     if(req.headers['x-revision']===String(revision))return done(204);
     res.setHeader('X-Revision',String(revision));
   }
-  if(action==='get'&&mode==='second')return frame?done(200,frame,'image/jpeg'):done(204);
+  if(action==='get'&&(mode==='second'||mode==='remote'))return frame?done(200,frame,'image/jpeg'):done(204);
   if(action==='get'&&mode==='clipboard')return done(200,text);
   if(action==='ping')return done(200);
   if(action==='clear'&&mode==='wificam'){
@@ -115,7 +115,7 @@ function receive(req,res){
       if(n%2!==0)return done(400);
       send({pcm:b.toString('base64')});
     }else if(mode==='clipboard') send({copy:b.toString()});
-    else if(mode==='touchpad'){
+    else if(mode==='touchpad'||mode==='remote'){
       try{send({input:JSON.parse(b.toString())})}catch{return done(400)}
     }
     done(200);
@@ -129,9 +129,15 @@ function start(){
     s.maxConnections=16;
     const reusable=/^[0-9a-f]{32}$/.test(config.bookmark||'');
     entry=reusable?'/open/'+config.bookmark+'/':route;
-    s.listen(reusable?47658:0,ip,()=>{
+    // Short enough to type on another computer. The code still has to be approved here.
+    if(mode==='remote'){
+      const letters='abcdefghjkmnpqrstuvwxyz23456789';
+      short='/'+Array.from({length:6},()=>letters[crypto.randomInt(letters.length)]).join('');
+      if(!reusable)entry=short;
+    }
+    s.listen(reusable||short?47658:0,ip,()=>{
       origin='https://'+ip+':'+s.address().port;
-      send({url:origin+entry,obs,fingerprint:new crypto.X509Certificate(cert).fingerprint256});
+      send({url:origin+entry,short:short&&origin+short,obs,fingerprint:new crypto.X509Certificate(cert).fingerprint256});
     });
   }
   if(mode!=='wificam')return listen();

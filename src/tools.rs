@@ -1411,6 +1411,7 @@ impl App {
                 | "touchpad"
                 | "clipboard"
                 | "second"
+                | "remote"
                 | "speaker"
                 | "portal"
                 | "deck"
@@ -1495,6 +1496,8 @@ impl App {
         if ty == "explorer" { return self.explorer.ui(ui, en, false); }
         if ty == "font" { return self.explorer.ui(ui, en, true); }
         if ty == "wallpaper" { return self.wallpaper.ui(ui, en); }
+        if ty == "qrscan" { return self.scanner.ui(ui, en, &self.a); }
+        if ty == "spotify" { return self.spotify.ui(ui, en); }
         if ty == "optimise" { return self.optimise.ui(ui, en); }
         if ty == "corner" { return self.corner.ui(ui, en, self.icons.get("brand")); }
         if ty == "restore" { return self.restore_ui(ui); }

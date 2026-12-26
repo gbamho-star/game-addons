@@ -1493,5 +1493,32 @@
     "tags": "wallpaper engine background desktop tapeta pozadí plocha video gif picture live animated",
     "group": "utils",
     "category": "other"
+  },
+  {
+    "id": "qrscan",
+    "title": "QR scanner",
+    "sub": "Read QR codes from your screen or a picture",
+    "type": "qrscan",
+    "tags": "qr scanner scan read code reader link wifi screen skener čtečka",
+    "group": "utils",
+    "category": "other"
+  },
+  {
+    "id": "spotify",
+    "title": "Spotify look",
+    "sub": "Themes, colours and fonts for Spotify",
+    "type": "spotify",
+    "tags": "spotify spicetify mod theme colours colors font css music hudba vzhled motiv",
+    "group": "utils",
+    "category": "other"
+  },
+  {
+    "id": "remote",
+    "title": "Remote control",
+    "sub": "Control this PC from another device on your Wi-Fi",
+    "type": "remote",
+    "tags": "remote control anydesk teamviewer desktop screen mouse keyboard wifi phone laptop vzdálená plocha ovládání",
+    "group": "utils",
+    "category": "other"
   }
 ]

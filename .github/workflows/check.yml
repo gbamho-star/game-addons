@@ -19,6 +19,6 @@ jobs:
       - name: Test Theme and Font look
         run: cargo test --locked --bin QUANT "explorer::"
       - name: Test Optimiser, shell blur and Wallpaper
-        run: cargo test --locked --bin QUANT -- "optimise::" "shell_blur::" "wallpaper" "terminal::" --test-threads=2
+        run: cargo test --locked --bin QUANT -- "optimise::" "shell_blur::" "wallpaper" "terminal::" "scanner::" "spotify::" "remote_hits" --test-threads=2
       - name: Test display profiles and map changes
         run: cargo test --locked --bin QUANT -- profile_updates_and_visibility recycle_updates_map_without_touching_disk

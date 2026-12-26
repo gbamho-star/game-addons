@@ -35,6 +35,8 @@ pub(super) fn mock() -> App {
         optimise: Default::default(),
         corner: Default::default(),
         wallpaper: Default::default(),
+        scanner: Default::default(),
+        spotify: Default::default(),
         tool: Default::default(),
         busy: false,
         cancel: Default::default(),
@@ -76,7 +78,7 @@ fn screens() {
     for en in [false, true] {
         a.p.en = en;
         a.items = catalog(en);
-        assert_eq!(a.items.len(), 106);
+        assert_eq!(a.items.len(), 109);
         for id in ["island", "portal", "deck", "pulse", "pocket"] {
             assert!(!a.items.iter().any(|t| t["id"] == id));
         }
@@ -240,6 +242,10 @@ fn preview() {
             ("corner", 0),
             ("font", 0),
             ("wallpaper", 0),
+            ("qrscan", 0),
+            ("spotify", 0),
+            ("remote", 0),
+            ("remotepair", 0),
             ("contrast", 0),
             ("password", 0),
             ("timer", 0),
@@ -342,6 +348,10 @@ fn preview() {
                     | "corner"
                     | "font"
                     | "wallpaper"
+                    | "qrscan"
+                    | "spotify"
+                    | "remote"
+                    | "remotepair"
                     | "password"
                     | "timer"
                     | "watch"
@@ -449,6 +459,9 @@ fn preview() {
                 "corner" => 103,
                 "font" => 104,
                 "wallpaper" => 105,
+                "qrscan" => 106,
+                "spotify" => 107,
+                "remote" | "remotepair" => 108,
                 "netcheck" | "netrun" => 99,
                 "wifimic" => 73,
                 "wificam" => 74,
@@ -480,7 +493,9 @@ fn preview() {
             }
             a.phone.demo(name == "sharing");
             a.suite.demo(name, &mut a.p.suite);
-            a.connect.demo = name == "pairing";
+            a.connect.demo = matches!(name, "pairing" | "remotepair");
+            if name == "qrscan" { a.scanner.demo(); }
+            if name == "spotify" { a.spotify.demo(); }
             a.vision.demo(&ctx, name);
             a.storage.demo(name);
             a.sorter.demo(name, a.p.en);

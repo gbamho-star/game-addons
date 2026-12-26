@@ -1191,11 +1191,11 @@ impl App {
                     order.sort_by_key(|&i| match self.items[i]["id"].as_str() {
                         Some("capture" | "clipping" | "narration") => 0,
                         Some(
-                            "voice" | "wifimic" | "wificam" | "touchpad" | "clipboard" | "second"
+                            "voice" | "wifimic" | "wificam" | "touchpad" | "clipboard" | "second" | "remote"
                             | "ocr" | "speaker" | "translate",
                         ) => 1,
                         Some("island" | "pulse" | "portal" | "deck" | "pocket") => 1,
-                        Some("disk" | "uninstall" | "sorter" | "filelink" | "clicker" | "screenshot" | "giflink" | "optimise" | "explorer" | "corner" | "font" | "wallpaper") => 2,
+                        Some("disk" | "uninstall" | "sorter" | "filelink" | "clicker" | "screenshot" | "giflink" | "optimise" | "explorer" | "corner" | "font" | "wallpaper" | "qrscan" | "spotify") => 2,
                         Some("mixer" | "microphone" | "phone") => 2,
                         Some("display") => 2,
                         _ => 3,

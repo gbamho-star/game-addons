@@ -23,6 +23,12 @@ body:has(#deck:not([hidden])){background:radial-gradient(ellipse at 30% 0%,#1527
 #keys button:active span{color:white}
 #feedback{color:#78edc0;text-align:center;padding:12px}
 @media(prefers-reduced-motion:reduce){#keys button{transition:none}}
+#remote{user-select:none;-webkit-user-select:none}
+#desk{display:block;touch-action:none;max-height:none;height:calc(100dvh - 210px);min-height:200px;cursor:default;outline:none}
+@media(max-width:600px){#desk{height:calc(100dvh - 290px)}#remote #deskFull{flex-basis:100%}}
+#remote:fullscreen{background:black;display:flex;flex-direction:column;padding:6px}#remote:fullscreen #desk{flex:1;height:0;border-radius:0}
+#remote .row{flex-wrap:wrap}#remote .row button{flex:1;min-width:58px;padding:9px}#remote input{flex:3;min-width:150px;font:inherit;border:1px solid #35353e;background:#1b1b22;color:white;border-radius:13px;padding:9px 13px}
+body.wide{max-width:none;padding:10px 14px}body.wide h1{display:none}body.wide p{margin:8px 0}
 </style>
 <header><strong>✥ &nbsp;Game Addons</strong><button id="end"></button></header>
 <h1 id="title"></h1><p id="status"></p><b id="code"></b><main hidden id="main">
@@ -34,12 +40,13 @@ body:has(#deck:not([hidden])){background:radial-gradient(ellipse at 30% 0%,#1527
 <section id="deck"><h2 id="profile"></h2><div id="keys"></div><p id="feedback" role="status"></p></section>
 <section id="speaker"><button class="primary" id="listen"></button></section>
 <section id="second"><img id="display" alt=""><button id="full"></button></section>
+<section id="remote"><img id="desk" alt="" tabindex="0" draggable="false"><div class="row"><button data-key="Escape">Esc</button><button data-key="MetaLeft">Win</button><button data-key="Tab">Tab</button><button data-key="Enter">Enter</button><button data-key="Backspace">⌫</button><input id="words" maxlength="400" autocomplete="off" autocapitalize="off"><button id="wordsSend"></button><button id="deskFull"></button></div></section>
 <section id="media"><video autoplay muted playsinline id="camera"></video><div class="row" id="quality"><button data-size="640">360p</button><button data-size="960" class="primary">540p</button><button data-size="1280">720p</button></div><button class="primary" id="run"></button><button id="flip"></button></section>
 </main><script>
 'use strict';
 const api='__API__',mode='__MODE__', el=id=>document.getElementById(id), t=(cs,en)=>document.documentElement.lang==='en'?en:cs;
 const statusLine=s=>el('status').textContent=s;
-el('title').textContent=({deck:'QUANT Deck',portal:'QUANT Portal',speaker:'Wi-Fi Speaker',touchpad:'Remote Touchpad',clipboard:'Universal Clipboard',second:'Virtual Display',wificam:'Virtual Camera',wifimic:'Virtual Microphone'})[mode];
+el('title').textContent=({deck:'QUANT Deck',portal:'QUANT Portal',speaker:'Wi-Fi Speaker',touchpad:'Remote Touchpad',clipboard:'Universal Clipboard',second:'Virtual Display',remote:'Remote control',wificam:'Virtual Camera',wifimic:'Virtual Microphone'})[mode];
 el('end').textContent=t('Odpojit','Disconnect');
 const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 let alive=true,stream,audio,processor,front=false,live=false,seqMedia=0,resolution=960;
@@ -63,7 +70,7 @@ function halt(){
 function end(){
   if(!alive)return;
   alive=false;halt();el('main').hidden=true;el('end').disabled=true;el('code').textContent='';
-  el('text').value='';el('display').removeAttribute('src');statusLine(location.pathname.startsWith('/open/')?t('Odpojeno. Spusť párování v Game Addons a obnov stránku.','Disconnected. Start pairing in Game Addons and reload.'):t('Odpojeno. Vytvoř nový QR kód v Game Addons.','Disconnected. Create a new code in Game Addons.'));
+  el('text').value='';el('display').removeAttribute('src');el('desk').removeAttribute('src');document.body.classList.remove('wide');statusLine(location.pathname.startsWith('/open/')?t('Odpojeno. Spusť párování v Game Addons a obnov stránku.','Disconnected. Start pairing in Game Addons and reload.'):t('Odpojeno. Vytvoř nový QR kód v Game Addons.','Disconnected. Create a new code in Game Addons.'));
 }
 el('end').onclick=()=>{request('bye').catch(()=>{});end()};
 addEventListener('pagehide',()=>{if(alive)fetch(api+'bye',{method:'POST',headers:{'X-QUANT':id},keepalive:true}).catch(()=>{});end()});
@@ -112,6 +119,19 @@ async function connect(){
     }
   }
   let revision='';
+  if(mode==='remote'){
+    document.body.classList.add('wide');el('desk').focus();
+    while(alive){
+      if(document.hidden){await pause(300);continue}
+      const r=await request('get',undefined,{'X-Revision':revision});
+      if(r.status!==200){await pause(35);continue}
+      revision=r.headers.get('X-Revision')||'';
+      const url=URL.createObjectURL(await r.blob()),img=el('desk');
+      // Wait for each picture, so a slow device skips some instead of falling behind.
+      await new Promise(done=>{img.onload=img.onerror=done;const old=img.src;img.src=url;if(old)URL.revokeObjectURL(old)});
+    }
+    return
+  }
   if(mode==='second'||mode==='clipboard')while(alive){
     if(document.hidden){await pause(300);continue}
     const r=await request('get',undefined,{'X-Revision':revision});
@@ -131,6 +151,62 @@ el('full').onclick=()=>{const img=el('display');if(img.requestFullscreen)img.req
 el('display').onclick=()=>el('display').removeAttribute('style');
 let seq=Promise.resolve(),dx=0,dy=0,start,x,y,dist,moving=false;
 function input(k,extra={}){seq=seq.then(()=>{if(alive)return request('put',JSON.stringify({k,...extra}))}).catch(end);return seq}
+const desk=el('desk');
+if(mode==='remote'){
+  let at=null,turn=0,busy=false;const fingers=new Map();let touch=null;
+  // Where on the PC screen, 0 to 1, without the black bars around the picture.
+  const spot=e=>{
+    const r=desk.getBoundingClientRect(),s=Math.min(r.width/desk.naturalWidth,r.height/desk.naturalHeight);
+    const w=desk.naturalWidth*s,h=desk.naturalHeight*s,f=v=>Math.round(Math.max(0,Math.min(1,v))*1e5)/1e5;
+    return w&&h?{x:f((e.clientX-r.left-(r.width-w)/2)/w),y:f((e.clientY-r.top-(r.height-h)/2)/h)}:{};
+  };
+  const inside=e=>{const r=desk.getBoundingClientRect(),s=Math.min(r.width/desk.naturalWidth,r.height/desk.naturalHeight);
+    return Math.abs(e.clientX-r.left-r.width/2)<=desk.naturalWidth*s/2+4&&Math.abs(e.clientY-r.top-r.height/2)<=desk.naturalHeight*s/2+4};
+  const button=(b,down,p)=>{at=null;return input('button',{b,down,...p})};
+  const click=(b,p)=>{button(b,true,p);button(b,false,p)};
+  const press=code=>{input('key',{code,down:true});input('key',{code,down:false})};
+  setInterval(()=>{
+    if(!alive||busy||!(at||Math.abs(turn)>=1))return;
+    busy=true;const p=at||{},n=Math.trunc(turn);at=null;turn-=n;
+    (n?input('wheel',{turn:n,...p}):input('point',p)).finally(()=>busy=false);
+  },20);
+  desk.oncontextmenu=e=>e.preventDefault();
+  desk.onpointerdown=e=>{
+    e.preventDefault();desk.focus();desk.setPointerCapture(e.pointerId);
+    if(e.pointerType!=='touch')return button(e.button===1?1:e.button===2?2:0,true,spot(e));
+    if(!fingers.size&&!inside(e))return;
+    fingers.set(e.pointerId,e.clientY);
+    if(fingers.size===1)touch={p:spot(e),x:e.clientX,y:e.clientY,since:Date.now(),drag:false,two:false};
+    else if(touch){if(touch.drag)button(0,false,touch.p);touch.drag=false;touch.two=true}
+  };
+  desk.onpointermove=e=>{
+    if(e.pointerType!=='touch'){at=spot(e);return}
+    if(!touch||!fingers.has(e.pointerId))return;
+    if(touch.two){turn+=(e.clientY-fingers.get(e.pointerId))*1.5;fingers.set(e.pointerId,e.clientY);return}
+    if(!touch.drag&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10){touch.drag=true;button(0,true,touch.p)}
+    if(touch.drag)at=touch.p=spot(e);
+  };
+  const lift=e=>{
+    if(e.pointerType!=='touch')return button(e.button===1?1:e.button===2?2:0,false,spot(e));
+    if(!fingers.delete(e.pointerId)||!touch||fingers.size)return;
+    if(touch.drag)button(0,false,spot(e));
+    else if(!touch.two&&e.type==='pointerup')click(Date.now()-touch.since>500?2:0,touch.p);
+    touch=null;
+  };
+  desk.onpointerup=lift;desk.onpointercancel=e=>{if(e.pointerType==='touch')lift(e);else input('release')};
+  desk.addEventListener('wheel',e=>{e.preventDefault();at=spot(e);turn-=e.deltaY*(e.deltaMode===1?40:1.2)},{passive:false});
+  desk.onkeydown=e=>{if(e.code){e.preventDefault();input('key',{code:e.code,down:true})}};
+  desk.onkeyup=e=>{if(e.code){e.preventDefault();input('key',{code:e.code,down:false})}};
+  // Alt+Tab away would leave Alt held on the PC.
+  desk.onblur=()=>{if(alive)input('release')};
+  for(const b of document.querySelectorAll('[data-key]'))b.onclick=()=>press(b.dataset.key);
+  const type=()=>{const text=el('words').value;if(text)input('text',{text});el('words').value=''};
+  el('words').placeholder=t('Napiš text na PC','Type on the PC');
+  el('words').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(el('words').value)type();else press('Enter')}};
+  el('wordsSend').textContent=t('Poslat','Send');el('wordsSend').onclick=type;
+  el('deskFull').textContent=t('Celá obrazovka','Full screen');
+  el('deskFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else el('remote').requestFullscreen?.().then(()=>desk.focus())};
+}
 const pad=el('pad');
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);start=Date.now();x=e.clientX;y=e.clientY;dist=0};
 pad.onpointermove=e=>{if(!pad.hasPointerCapture(e.pointerId))return;dist+=Math.abs(e.clientX-x)+Math.abs(e.clientY-y);dx+=2*(e.clientX-x);dy+=2*(e.clientY-y);x=e.clientX;y=e.clientY};

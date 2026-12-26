@@ -35,6 +35,8 @@ mod terminal;
 mod tools;
 mod vision;
 mod voice;
+mod scanner;
+mod spotify;
 mod wallpaper;
 mod wallpaper_player;
 mod welcome;
@@ -427,6 +429,8 @@ struct App {
     optimise: optimise::Panel,
     corner: corner::Panel,
     wallpaper: wallpaper::Panel,
+    scanner: scanner::Panel,
+    spotify: spotify::Panel,
     busy: bool,
     cancel: Arc<AtomicBool>,
     paths: Vec<PathBuf>,
@@ -533,6 +537,8 @@ impl App {
             optimise: Default::default(),
             corner: Default::default(),
             wallpaper: Default::default(),
+            scanner: Default::default(),
+            spotify: Default::default(),
             busy: false,
             cancel: Default::default(),
             paths: vec![],

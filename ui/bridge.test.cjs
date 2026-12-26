@@ -72,6 +72,14 @@ async function exercise(cfg,mode){
     }else if(mode==='touchpad'){
       await get('put','{"k":"move","x":10}');assert.equal((await next()).input.x,10);
       await get('get','',404);
+    }else if(mode==='remote'){
+      assert.match(new URL(url).pathname,/^\/[a-z2-9]{6}$/);
+      await get('put','{"k":"key","code":"KeyA","down":true}');
+      assert.deepEqual((await next()).input,{k:'key',code:'KeyA',down:true});
+      await get('put','not json',400);
+      write({frame:'YWJj'});await new Promise(r=>setTimeout(r,35));
+      assert.equal((await get('get')).toString(),'abc');
+      await get('get','',204,undefined,undefined,{'X-Revision':revision});
     }else if(mode==='speaker'){
       await get('put','',404);write({sound:'YWJj'});await new Promise(r=>setTimeout(r,35));
       assert.equal((await get('get')).toString(),'abc');await get('get','',204);
@@ -104,7 +112,7 @@ async function exercise(cfg,mode){
 }
 async function run(){
   const cfg=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
-  for(const mode of ['clipboard','touchpad','second','wificam','wifimic','speaker','deck','portal'])await exercise(cfg,mode);
+  for(const mode of ['clipboard','touchpad','remote','second','wificam','wifimic','speaker','deck','portal'])await exercise(cfg,mode);
   cfg.bookmark='a'.repeat(32);
   await exercise(cfg,'clipboard');
   await exercise(cfg,'second');

@@ -79,6 +79,178 @@ fn actions(msg: &V) -> Vec<INPUT> {
     }
     list
 }
+/// Position of a key on a keyboard. 0x100 marks the extended ones.
+fn scan_code(code: &str) -> Option<u16> {
+    let row = |keys: &str, first: u16| {
+        let key = code.strip_prefix("Key").filter(|k| k.len() == 1)?;
+        keys.find(key).map(|i| first + i as u16)
+    };
+    if let Some(n) = row("QWERTYUIOP", 0x10).or_else(|| row("ASDFGHJKL", 0x1e)).or_else(|| row("ZXCVBNM", 0x2c)) {
+        return Some(n);
+    }
+    if let Some(n) = code.strip_prefix("Digit").and_then(|d| d.parse::<u16>().ok()).filter(|n| *n < 10) {
+        return Some(if n == 0 { 0x0b } else { n + 1 });
+    }
+    if let Some(n) = code.strip_prefix('F').and_then(|d| d.parse::<u16>().ok()).filter(|n| (1..=12).contains(n)) {
+        return Some(if n > 10 { 0x57 + n - 11 } else { 0x3a + n });
+    }
+    Some(match code {
+        "Escape" => 0x01,
+        "Minus" => 0x0c,
+        "Equal" => 0x0d,
+        "Backspace" => 0x0e,
+        "Tab" => 0x0f,
+        "BracketLeft" => 0x1a,
+        "BracketRight" => 0x1b,
+        "Enter" => 0x1c,
+        "ControlLeft" => 0x1d,
+        "Semicolon" => 0x27,
+        "Quote" => 0x28,
+        "Backquote" => 0x29,
+        "ShiftLeft" => 0x2a,
+        "Backslash" => 0x2b,
+        "Comma" => 0x33,
+        "Period" => 0x34,
+        "Slash" => 0x35,
+        "ShiftRight" => 0x36,
+        "NumpadMultiply" => 0x37,
+        "AltLeft" => 0x38,
+        "Space" => 0x39,
+        "CapsLock" => 0x3a,
+        "Numpad7" => 0x47,
+        "Numpad8" => 0x48,
+        "Numpad9" => 0x49,
+        "NumpadSubtract" => 0x4a,
+        "Numpad4" => 0x4b,
+        "Numpad5" => 0x4c,
+        "Numpad6" => 0x4d,
+        "NumpadAdd" => 0x4e,
+        "Numpad1" => 0x4f,
+        "Numpad2" => 0x50,
+        "Numpad3" => 0x51,
+        "Numpad0" => 0x52,
+        "NumpadDecimal" => 0x53,
+        "IntlBackslash" => 0x56,
+        "NumpadEnter" => 0x11c,
+        "ControlRight" => 0x11d,
+        "NumpadDivide" => 0x135,
+        "AltRight" => 0x138,
+        "Home" => 0x147,
+        "ArrowUp" => 0x148,
+        "PageUp" => 0x149,
+        "ArrowLeft" => 0x14b,
+        "ArrowRight" => 0x14d,
+        "End" => 0x14f,
+        "ArrowDown" => 0x150,
+        "PageDown" => 0x151,
+        "Insert" => 0x152,
+        "Delete" => 0x153,
+        "MetaLeft" => 0x15b,
+        "MetaRight" => 0x15c,
+        _ => return None,
+    })
+}
+/// A point on one screen as Windows wants it: 0 to 65535 across all screens together.
+fn aim(screen: RECT, all: [i32; 4], u: f64, v: f64) -> (i32, i32) {
+    let along = |from: i32, to: i32, part: f64, start: i32, size: i32| {
+        let px = from as f64 + part.clamp(0., 1.) * (to - from - 1).max(0) as f64;
+        ((px - start as f64) * 65535. / (size - 1).max(1) as f64).round() as i32
+    };
+    (
+        along(screen.left, screen.right, u, all[0], all[2]),
+        along(screen.top, screen.bottom, v, all[1], all[3]),
+    )
+}
+/// Mouse and keys of the other device. Remembers what is held, so nothing stays
+/// pressed when the connection drops.
+struct Hand {
+    screen: RECT,
+    all: [i32; 4],
+    held: Vec<(bool, u16)>,
+}
+impl Hand {
+    fn new(screen: RECT) -> Self {
+        use windows_sys::Win32::UI::WindowsAndMessaging::*;
+        let all = [SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN]
+            .map(|n| unsafe { GetSystemMetrics(n) });
+        Self { screen, all, held: vec![] }
+    }
+    fn change(&mut self, key: bool, code: u16, down: bool) -> INPUT {
+        self.held.retain(|h| *h != (key, code));
+        if down {
+            self.held.push((key, code));
+        }
+        if key {
+            let mut flags = KEYEVENTF_SCANCODE;
+            if code & 0x100 != 0 {
+                flags |= KEYEVENTF_EXTENDEDKEY;
+            }
+            if !down {
+                flags |= KEYEVENTF_KEYUP;
+            }
+            let ki = KEYBDINPUT { wScan: code & 0xff, dwFlags: flags, ..Default::default() };
+            INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } }
+        } else {
+            let flags = match (code, down) {
+                (0, true) => MOUSEEVENTF_LEFTDOWN,
+                (0, false) => MOUSEEVENTF_LEFTUP,
+                (1, true) => MOUSEEVENTF_MIDDLEDOWN,
+                (1, false) => MOUSEEVENTF_MIDDLEUP,
+                (_, true) => MOUSEEVENTF_RIGHTDOWN,
+                (_, false) => MOUSEEVENTF_RIGHTUP,
+            };
+            let mi = MOUSEINPUT { dwFlags: flags, ..Default::default() };
+            INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } }
+        }
+    }
+    fn release(&mut self) -> Vec<INPUT> {
+        self.held.clone().into_iter().rev().map(|(key, code)| self.change(key, code, false)).collect()
+    }
+    fn inputs(&mut self, msg: &V) -> Vec<INPUT> {
+        let mouse = |flags, dx, dy, data: i32| INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT { dwFlags: flags, dx, dy, mouseData: data as _, ..Default::default() },
+            },
+        };
+        let mut list = Vec::new();
+        // Every mouse message says where it happened.
+        if let (Some(x), Some(y)) = (msg["x"].as_f64(), msg["y"].as_f64()) {
+            let (dx, dy) = aim(self.screen, self.all, x, y);
+            list.push(mouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, dx, dy, 0));
+        }
+        let down = msg["down"] == true;
+        match msg["k"].as_str().unwrap_or_default() {
+            "button" => {
+                if let Some(b) = msg["b"].as_u64().filter(|b| *b < 3) {
+                    list.push(self.change(false, b as u16, down));
+                }
+            }
+            "wheel" => {
+                let turn = msg["turn"].as_i64().unwrap_or_default().clamp(-1200, 1200) as i32;
+                if turn != 0 {
+                    list.push(mouse(MOUSEEVENTF_WHEEL, 0, 0, turn));
+                }
+            }
+            "key" => {
+                if let Some(code) = msg["code"].as_str().and_then(scan_code) {
+                    list.push(self.change(true, code, down));
+                }
+            }
+            "text" => list.extend(actions(msg)),
+            "release" => list = self.release(),
+            _ => {}
+        }
+        list
+    }
+}
+fn send_inputs(list: &[INPUT]) {
+    if !list.is_empty() {
+        unsafe {
+            SendInput(list.len() as _, list.as_ptr(), std::mem::size_of::<INPUT>() as _);
+        }
+    }
+}
 pub(super) fn media(key: &str) {
     if !matches!(key, "play" | "prev" | "next" | "less" | "more") {
         return;
@@ -105,6 +277,8 @@ struct Link {
     tx: mpsc::SyncSender<V>,
     url: String,
     obs: String,
+    /// Easy to type on another computer.
+    short: String,
     qr: Option<qrcode::QrCode>,
     peer: String,
     browser: String,
@@ -143,11 +317,14 @@ fn stream_desktop(
     live: Arc<AtomicBool>,
     tx: mpsc::SyncSender<V>,
     screen: Option<RECT>,
+    steady: bool,
     events: mpsc::SyncSender<Event>,
 ) {
     thread::spawn(move || {
         let mut last = String::new();
         let mut previous = None;
+        // Remote control needs a quicker, sharper picture.
+        let (limit, rest) = if steady { (1920, 35) } else { (1440, 100) };
         while live.load(SeqCst) {
             if let Some(r) = screen {
                 if !monitors().iter().any(|a| {
@@ -156,12 +333,17 @@ fn stream_desktop(
                     let _ = events.try_send(Event::Error("Display disconnected".into()));
                     break;
                 }
-                let Ok(img) = vision::grab(r, 1440) else {
+                let Ok(img) = vision::grab(r, limit) else {
+                    if steady {
+                        // Windows hides the screen during its own security prompts.
+                        thread::sleep(Duration::from_millis(500));
+                        continue;
+                    }
                     let _ = events.try_send(Event::Error("Display unavailable".into()));
                     break;
                 };
                 if previous.as_ref() == Some(&img) {
-                    thread::sleep(Duration::from_millis(100));
+                    thread::sleep(Duration::from_millis(rest));
                     continue;
                 }
                 let mut jpeg = Vec::new();
@@ -172,7 +354,7 @@ fn stream_desktop(
                 {
                     previous = Some(img);
                 }
-                thread::sleep(Duration::from_millis(100));
+                thread::sleep(Duration::from_millis(rest));
             } else {
                 let mut value = arboard::Clipboard::new()
                     .and_then(|mut c| c.get_text())
@@ -247,6 +429,7 @@ impl Link {
         let audio = player.as_ref().map(|p| p.tx.clone());
         thread::spawn(move || {
             let mut ready = false;
+            let mut hand = screen.filter(|_| mode == "remote").map(Hand::new);
             let (commands, events) = mpsc::sync_channel(3);
             let mut deck = deck.map(|(app, config, pulse)| deck::Session {
                 pulse,
@@ -283,13 +466,21 @@ impl Link {
                             }
                         });
                     }
-                    if matches!(mode.as_str(), "second" | "clipboard") {
-                        stream_desktop(active.clone(), to_node.clone(), screen, send.clone());
+                    if matches!(mode.as_str(), "second" | "clipboard" | "remote") {
+                        stream_desktop(active.clone(), to_node.clone(), screen, mode == "remote", send.clone());
                     }
                 }
                 if ready {
                     if mode == "deck" && v["deck"].is_object() {
                         let _ = commands.try_send(v["deck"].clone());
+                        continue;
+                    }
+                    if let Some(hand) = &mut hand
+                        && v["input"].is_object()
+                    {
+                        if active.load(SeqCst) {
+                            send_inputs(&hand.inputs(&v["input"]));
+                        }
                         continue;
                     }
                     if mode == "touchpad" && v["input"].is_object() {
@@ -342,6 +533,9 @@ impl Link {
                 }
                 ctx.request_repaint();
             }
+            if let Some(hand) = &mut hand {
+                send_inputs(&hand.release());
+            }
             active.store(false, SeqCst);
             let _ = send.try_send(Event::Closed);
             ctx.request_repaint();
@@ -353,6 +547,7 @@ impl Link {
             tx,
             url: String::new(),
             obs: String::new(),
+            short: String::new(),
             fingerprint: String::new(),
             qr: None,
             peer: String::new(),
@@ -394,6 +589,7 @@ impl Link {
                     if let Some(url) = v["url"].as_str() {
                         self.url = url.into();
                         self.qr = Some(qrcode::QrCode::new(url).map_err(err)?);
+                        self.short = v["short"].as_str().unwrap_or_default().into();
                         self.obs = v["obs"].as_str().unwrap_or_default().into();
                         self.fingerprint = v["fingerprint"].as_str().unwrap_or_default().into();
                     }
@@ -432,6 +628,22 @@ pub struct Panel {
     network: phone::Panel,
     link: Option<Link>,
     message: String,
+}
+fn address(ui: &mut Ui, en: bool, short: &str) {
+    ui.label(tr(
+        en,
+        "Na druhém zařízení otevři v prohlížeči:",
+        "Open this in a browser on the other device:",
+    ));
+    ui.add(Label::new(RichText::new(short).font(controls::font(17., true)).color(green())).selectable(true).wrap());
+    ui.colored_label(
+        MUTED,
+        tr(
+            en,
+            "Prohlížeč varuje, protože adresa patří tomuhle počítači. Zvol Pokročilé a pokračuj.",
+            "The browser warns because the address is your own PC. Choose Advanced, then continue.",
+        ),
+    );
 }
 fn pairing(ui: &mut Ui, en: bool, qr: &qrcode::QrCode, url: &str, fingerprint: &str) {
     let t = |cs, en_| tr(en, cs, en_);
@@ -522,6 +734,9 @@ impl Panel {
                 controls::font(13., true),
                 green(),
             );
+            if mode == "remote" {
+                address(ui, en, "https://192.168.1.12:47658/k7m2qp");
+            }
             pairing(ui, en, &qrcode::QrCode::new(url).unwrap(), url, "TEST");
             return;
         }
@@ -541,6 +756,10 @@ impl Panel {
             "second" => t(
                 "Sdílí vybraný monitor. Pro rozšíření plochy vyber druhou obrazovku už přidanou ve Windows.",
                 "Streams one display. To extend your desktop, select a second display already added in Windows.",
+            ),
+            "remote" => t(
+                "Druhé zařízení uvidí vybranou obrazovku a bude ovládat myš i klávesnici. Povol jen vlastní zařízení.",
+                "The other device sees the chosen screen and controls the mouse and keyboard. Only allow your own device.",
             ),
             "wifimic" => t(
                 "Mikrofon telefonu → výstup na PC",
@@ -633,6 +852,9 @@ impl Panel {
                     );
                 }
                 firewall::hint(ui, en, firewall::Listener::Bridge);
+                if !link.short.is_empty() {
+                    address(ui, en, &link.short);
+                }
                 pairing(ui, en, qr, &link.url, &link.fingerprint);
             } else if link.ready {
                 if !link.obs.is_empty() {
@@ -704,7 +926,7 @@ impl Panel {
             net.scan(&settings.ip)
         }
         let mut monitor = None;
-        if mode == "second" {
+        if matches!(mode, "second" | "remote") {
             let screens = vision::screens(en);
             if !screens.iter().any(|(id, _)| id == &settings.display) {
                 settings.display = "0".into();
@@ -742,7 +964,7 @@ impl Panel {
             settings.bookmark.clear();
             settings.browser.clear();
         }
-        let enabled = !net.ip.is_empty() && output_ready && (mode != "second" || monitor.is_some());
+        let enabled = !net.ip.is_empty() && output_ready && (!matches!(mode, "second" | "remote") || monitor.is_some());
         ui.add_enabled_ui(enabled, |ui| {
             let r = row(ui);
             if controls::button(
@@ -844,6 +1066,10 @@ impl Panel {
                             "Po zkopírování na PC klepni v telefonu na Kopírovat. Pro opačný směr použij spodní pole.",
                             "After copying on PC, tap Copy on the phone. Use the lower field for the other direction.",
                         ),
+                        "remote" => t(
+                            "Klikej a piš přímo do obrazu. Na telefonu ťukni, podrž pro pravé tlačítko a dvěma prsty posouvej. Okna spuštěná jako správce ovládat nejdou.",
+                            "Click and type right in the picture. On a phone, tap, hold to right click and scroll with two fingers. Windows run as administrator can't be controlled.",
+                        ),
                         "second" => t(
                             "Otoč zařízení na šířku a klepni na Celá obrazovka.",
                             "Turn your device sideways and tap Full screen.",
@@ -874,6 +1100,37 @@ fn allowed_controls_only() {
     assert_eq!(actions(&json!({"k":"text","text":"ž🙂\n"})).len(), 6);
     let m = actions(&json!({"k":"move","x":4000,"y":-600}));
     assert_eq!(unsafe { m[0].Anonymous.mi.dx }, 300);
+}
+
+#[test]
+fn remote_hits_the_right_place_and_lets_go() {
+    let screen = RECT { left: -1920, top: 0, right: 0, bottom: 1080 };
+    let all = [-1920, 0, 4480, 1440];
+    assert_eq!(aim(screen, all, 0., 0.), (0, 0));
+    // The far corner of the left screen, and never past it.
+    let (x, y) = aim(screen, all, 7., 1.);
+    assert_eq!((x as f64 * 4479. / 65535.).round(), 1919.);
+    assert_eq!((y as f64 * 1439. / 65535.).round(), 1079.);
+
+    let mut hand = Hand { screen, all, held: vec![] };
+    assert_eq!(hand.inputs(&json!({"k":"button","b":0,"down":true,"x":0.5,"y":0.5})).len(), 2);
+    let key = hand.inputs(&json!({"k":"key","code":"ControlRight","down":true}));
+    let key = unsafe { key[0].Anonymous.ki };
+    assert_eq!((key.wScan, key.dwFlags), (0x1d, KEYEVENTF_SCANCODE | KEYEVENTF_EXTENDEDKEY));
+    // A held key repeats, but is let go once.
+    hand.inputs(&json!({"k":"key","code":"ControlRight","down":true}));
+    assert_eq!(hand.held.len(), 2);
+    let up = hand.release();
+    assert_eq!(up.len(), 2);
+    assert_eq!(unsafe { up[1].Anonymous.mi.dwFlags }, MOUSEEVENTF_LEFTUP);
+    assert!(hand.held.is_empty() && hand.release().is_empty());
+    for bad in [json!({"k":"key","code":"Power","down":true}), json!({"k":"button","b":9,"down":true}), json!({"k":"run"}), json!({})] {
+        assert!(hand.inputs(&bad).is_empty());
+    }
+    for (code, scan) in [("KeyQ", 0x10), ("KeyL", 0x26), ("KeyM", 0x32), ("Digit1", 2), ("Digit0", 11), ("F1", 0x3b), ("F10", 0x44), ("F12", 0x58)] {
+        assert_eq!(scan_code(code), Some(scan), "{code}");
+    }
+    assert!(["Key", "KeyQW", "F13", "Digit", ""].iter().all(|c| scan_code(c).is_none()));
 }
 
 #[test]
